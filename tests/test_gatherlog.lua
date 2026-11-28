@@ -123,6 +123,7 @@ for _, f in ipairs(Frames()) do
     end
 end
 check(clicks > 5, "clicked " .. clicks .. " UI controls without error")
+ns.SelectWindowTab("ore")   -- clicking every tab left the window on the last one
 if ns.db.hidePins then ns.SetPinsHidden(false) end   -- one of those was the Hide pins button
 local mb = GatherLogMinimapButton
 mb.__scripts.OnClick(mb, "LeftButton")
@@ -790,8 +791,9 @@ for _, f in ipairs(Frames()) do
         f.__scripts.OnClick(f, "LeftButton"); f.__scripts.OnClick(f, "LeftButton"); toggles = toggles + 1
     end
 end
-check(toggles == 12, "every options checkbox toggles and toggles back (" .. toggles .. ")")
-check(ns.db.showPins and ns.db.showMinimapPins and ns.db.beacon and ns.db.sound and ns.db.minimapDetect and ns.db.showKinds.rare, "options are back where they started")
+check(toggles == 15, "every options checkbox toggles and toggles back (" .. toggles .. ")")
+check(ns.db.showPins and ns.db.showMinimapPins and ns.db.beacon and ns.db.sound and ns.db.minimapDetect and ns.db.showKinds.rare
+    and not ns.db.quiet and not ns.db.navHidden and not ns.db.navLocked, "options are back where they started")
 -- every button on the page and in the export dialog
 local pressed = 0
 for _, f in ipairs(Frames()) do
@@ -966,4 +968,316 @@ do
     Fire("PLAYER_REGEN_ENABLED")
     check(bound[w] == "PAD2", "and borrowed again once the fight is over")
     w:Hide(); w.__scripts.OnHide(w)
+end
+
+-- 0.22.0 ----------------------------------------------------------------------
+local function closeWindow() if ns.IsWindowShown() then SlashCmdList.GATHERLOG("") end end
+local function printedSince(before, text)
+    for i = before + 1, #PRINTED do
+        if PRINTED[i]:find(text, 1, true) then return true end
+    end
+    return false
+end
+local function labelled(text)
+    for _, f in ipairs(Frames()) do
+        local label = rawget(f, "label")
+        if label and label.__text == text and f.__scripts.OnClick then return f end
+    end
+end
+ns.db.skipRecentMinutes = 0
+closeWindow()
+SlashCmdList.GATHERLOG("stop")
+
+-- The quiet switch: finds are still recorded, but say nothing in chat.
+do
+    ON_TAXI = true; P.map, P.x, P.y = 61, 0.5, 0.5; tick(); ON_TAXI = false
+    local before = #PRINTED
+    SlashCmdList.GATHERLOG("add Copper Vein")
+    check(#PRINTED == before + 1, "a find prints a line in chat")
+    SlashCmdList.GATHERLOG("quiet")
+    check(ns.db.quiet, "/glog quiet turns quiet on")
+    before = #PRINTED
+    P.x = 0.6
+    SlashCmdList.GATHERLOG("add Tin Vein")
+    NOW = NOW + 200; P.x = 0.5
+    SlashCmdList.GATHERLOG("add Copper Vein")
+    check(#PRINTED == before and #ns.db.nodes[61] == 2,
+        "with quiet on, finds are still recorded but print nothing")
+    SlashCmdList.GATHERLOG("stop")
+    check(#PRINTED == before + 1, "answers to commands still show while quiet")
+    local bestMap = C_Map.GetBestMapForUnit
+    C_Map.GetBestMapForUnit = function() return nil end
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("add Copper Vein")
+    C_Map.GetBestMapForUnit = bestMap
+    check(printedSince(before, "Could not read your position"), "and so do errors")
+    SlashCmdList.GATHERLOG("quiet")
+    check(not ns.db.quiet, "/glog quiet turns it off again")
+end
+
+-- A route follows one kind at a time.
+do
+    ON_TAXI = true; P.map, P.x, P.y = 62, 0.5, 0.5; tick(); ON_TAXI = false
+    for i, add in ipairs({ "Copper Vein", "Tin Vein", "herb Peacebloom", "herb Silverleaf", "herb Earthroot", "chest Battered Chest" }) do
+        P.x = 0.1 * i
+        SlashCmdList.GATHERLOG("add " .. add)
+    end
+    P.x = 0.5
+    SKILLS = { [182] = 1 }; ns.ForgetProfessions()
+    local function onlyKind(r, kind)
+        for _, node in ipairs(r) do if ns.NodeProfession(node) ~= kind then return false end end
+        return true
+    end
+    local before = #PRINTED
+    SlashCmdList.GATHERLOG("route")
+    local _, r, _, kind = ns.GetRoute()
+    check(kind == "herb" and #r == 3 and onlyKind(r, "herb"), "a herbalist's /glog route follows only the herbs")
+    check(printedSince(before, "/glog route ore"), "and says how to route another kind")
+    SlashCmdList.GATHERLOG("route ore")
+    _, r, _, kind = ns.GetRoute()
+    check(kind == "ore" and #r == 2 and onlyKind(r, "ore"), "/glog route ore follows only the ore")
+    SlashCmdList.GATHERLOG("route chests")
+    _, r, _, kind = ns.GetRoute()
+    check(kind == "chest" and #r == 1, "/glog route chests follows only the chests")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("route fishing")
+    _, r, _, kind = ns.GetRoute()
+    check(kind == "chest" and printedSince(before, "No fishing pools recorded"), "a kind with no records here says so and leaves the route alone")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("route bananas")
+    check(printedSince(before, "no route for"), "a word that is not a kind is explained")
+    SlashCmdList.GATHERLOG("route herbs 1")
+    _, r, _, kind = ns.GetRoute()
+    check(kind == "herb" and #r == 3, "a kind and a number of visits together")
+    SKILLS = {}; ns.ForgetProfessions()
+    ns.SelectWindowTab("chest")
+    SlashCmdList.GATHERLOG("")
+    SlashCmdList.GATHERLOG("route")
+    _, r, _, kind = ns.GetRoute()
+    check(kind == "chest", "while the window is open, its tab decides the kind")
+    closeWindow()
+    ns.SelectWindowTab("ore")
+    SKILLS = { [186] = 1 }; ns.ForgetProfessions()
+    GatherLog_RouteZone()
+    _, r, _, kind = ns.GetRoute()
+    check(kind == "ore" and #r == 2, "the Route this zone key binding follows a miner's ore")
+    local index = select(3, ns.GetRoute())
+    GatherLog_SkipStop()
+    check(select(3, ns.GetRoute()) ~= index, "the Skip key binding skips a stop")
+    GatherLog_StopRoute()
+    check(ns.GetRoute() == nil, "the Stop key binding stops the route")
+    GatherLog_ToggleWindow()
+    check(ns.IsWindowShown(), "the Open key binding opens the window")
+    GatherLog_ToggleWindow()
+    check(BINDING_NAME_GATHERLOG_OPEN and BINDING_NAME_GATHERLOG_ROUTE and BINDING_NAME_GATHERLOG_SKIP
+        and BINDING_NAME_GATHERLOG_STOP and BINDING_NAME_GATHERLOG_TOGGLEPINS, "every key binding has a name")
+    local xml = assert(io.open(ADDON_DIR .. "/Bindings.xml", "r")); local bindings = xml:read("*a"); xml:close()
+    for name, fn in pairs({ OPEN = "GatherLog_ToggleWindow", ROUTE = "GatherLog_RouteZone", SKIP = "GatherLog_SkipStop",
+        STOP = "GatherLog_StopRoute", TOGGLEPINS = "GatherLog_TogglePins" }) do
+        check(bindings:find('name="GATHERLOG_' .. name .. '"', 1, true) and bindings:find(fn .. "()", 1, true) and type(_G[fn]) == "function",
+            "Bindings.xml has GATHERLOG_" .. name .. " calling " .. fn)
+    end
+    SKILLS = {}; ns.ForgetProfessions()
+end
+
+-- Forgetting the nearest record: one kind, two presses, and undo.
+do
+    ON_TAXI = true; P.map, P.x, P.y = 63, 0.5, 0.5; tick(); ON_TAXI = false
+    SlashCmdList.GATHERLOG("add Copper Vein")
+    P.x = 0.505
+    SlashCmdList.GATHERLOG("add herb Peacebloom")
+    local nodes = ns.db.nodes[63]
+    local ore = nodes[1]
+    SKILLS = { [186] = 1 }; ns.ForgetProfessions()
+    local before = #PRINTED
+    SlashCmdList.GATHERLOG("forget")
+    check(#nodes == 2 and printedSince(before, "Copper Vein") and printedSince(before, "again"),
+        "the first /glog forget only asks, and names the miner's ore, not the nearer herb")
+    NOW = NOW + 11
+    SlashCmdList.GATHERLOG("forget")
+    check(#nodes == 2, "after 10 seconds the first one has lapsed, and it asks again")
+    NOW = NOW + 3
+    SlashCmdList.GATHERLOG("forget")
+    check(#nodes == 1 and ns.NodeProfession(nodes[1]) == "herb", "typing it again within 10 seconds forgets the ore")
+    SlashCmdList.GATHERLOG("undo")
+    check(#nodes == 2 and nodes[1] == ore, "/glog undo brings it back as it was")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("undo")
+    check(#nodes == 2 and printedSince(before, "nothing to undo"), "undo is one step only")
+    SlashCmdList.GATHERLOG("forget herbs"); SlashCmdList.GATHERLOG("forget herbs")
+    check(#nodes == 1 and nodes[1] == ore, "/glog forget herbs forgets the herb instead")
+    SlashCmdList.GATHERLOG("undo")
+    SlashCmdList.GATHERLOG("route herbs")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("forget")
+    check(printedSince(before, "Peacebloom"), "while a route runs, forgetting works on the route's kind")
+    SlashCmdList.GATHERLOG("forget")
+    check(ns.GetRoute() == nil and #nodes == 1, "forgetting one of the route's stops stops the route")
+    SlashCmdList.GATHERLOG("undo")
+    check(#nodes == 2, "and undo brings that one back too")
+    P.x = 0.9
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("forget")
+    check(#nodes == 2 and printedSince(before, "No ore node recorded within"), "with nothing near, nothing is forgotten")
+    P.x = 0.5
+    -- the button on the options page
+    ns.SelectWindowTab("ore")
+    SlashCmdList.GATHERLOG("")
+    ns.ToggleSettings(GatherLogWindow, 41)
+    local forget = labelled("Forget the nearest ore node")
+    local undo = labelled("Undo")
+    check(forget and undo, "the options page has the forget and undo buttons, naming the open tab's kind")
+    forget.__scripts.OnClick(forget, "LeftButton")
+    check(#nodes == 2 and forget.label.__text == "Press again to forget it", "the first press relabels the button and forgets nothing")
+    runTimers()
+    check(forget.label.__text == "Forget the nearest ore node", "the button goes back to normal after a few seconds")
+    forget.__scripts.OnClick(forget, "LeftButton"); forget.__scripts.OnClick(forget, "LeftButton")
+    check(#nodes == 1 and nodes[1] ~= ore, "pressing twice forgets the nearest ore")
+    undo.__scripts.OnClick(undo, "LeftButton")
+    check(#nodes == 2, "the Undo button brings it back")
+    ns.ToggleSettings(GatherLogWindow, 41)
+    closeWindow()
+    SKILLS = {}; ns.ForgetProfessions()
+    runTimers()
+end
+
+-- The route panel: big buttons, hide, lock, reset, and it remembers its place.
+do
+    local panel = GatherLogRoutePanel
+    SlashCmdList.GATHERLOG("route ore")
+    check(panel:IsShown(), "the route panel shows while a route runs")
+    local skip, stop = labelled("Skip"), labelled("Stop")
+    check(skip and stop, "the route panel has Skip and Stop buttons with words on them")
+    SlashCmdList.GATHERLOG("panel")
+    check(not panel:IsShown() and ns.GetRoute() ~= nil and GatherLogNavigator:IsShown(), "/glog panel hides the panel, and the route keeps running")
+    SlashCmdList.GATHERLOG("panel")
+    check(panel:IsShown(), "and shows it again")
+    local moved = false
+    panel.StartMoving = function() moved = true end
+    SlashCmdList.GATHERLOG("panel lock")
+    panel.__scripts.OnDragStart(panel)
+    check(ns.db.navLocked and not moved, "a locked panel cannot be dragged")
+    SlashCmdList.GATHERLOG("panel lock")
+    panel.__scripts.OnDragStart(panel)
+    check(not ns.db.navLocked and moved, "an unlocked one can")
+    panel.GetPoint = function() return "TOPLEFT", nil, "TOPLEFT", 40, -50 end
+    panel.__scripts.OnDragStop(panel)
+    check(ns.db.navPosition and ns.db.navPosition[1] == "TOPLEFT" and ns.db.navPosition[3] == 40, "where it is dragged to is remembered")
+    SlashCmdList.GATHERLOG("panel reset")
+    check(ns.db.navPosition == nil and panel.__point[1] == "CENTER" and panel.__point[5] == -180, "/glog panel reset puts it back in its starting place")
+    skip.__scripts.OnClick(skip, "LeftButton")
+    stop.__scripts.OnClick(stop, "LeftButton")
+    check(ns.GetRoute() == nil and not panel:IsShown(), "its Stop button stops the route and the panel goes")
+end
+
+-- Windows fit small screens and remember where they were put.
+do
+    local scales = {}
+    local function recordScale(self, scale) scales[self] = scale end
+    local window, panel = GatherLogWindow, GatherLogRoutePanel
+    window.SetScale, panel.SetScale = recordScale, recordScale
+    UIParent.GetWidth = function() return 700 end
+    UIParent.GetHeight = function() return 400 end
+    Fire("DISPLAY_SIZE_CHANGED")
+    check(scales[window] and math.abs(scales[window] - 400 * 0.92 / 480) < 0.001, "on a small screen the window is scaled down to fit")
+    check(scales[panel] == 1, "and what already fits is left at full size")
+    UIParent.GetWidth = function() return 1920 end
+    UIParent.GetHeight = function() return 1080 end
+    Fire("UI_SCALE_CHANGED")
+    check(scales[window] == 1, "on a big screen it is never scaled up")
+    UIParent.GetWidth, UIParent.GetHeight = nil, nil
+    window.GetPoint = function() return "TOPLEFT", nil, "TOPLEFT", 12, -34 end
+    for _, f in ipairs(Frames()) do
+        if f.__scripts.OnDragStop and f ~= panel and f ~= GatherLogMinimapButton and f ~= GatherLogDataDialog then
+            f.__scripts.OnDragStop(f)
+        end
+    end
+    check(ns.db.windowPosition and ns.db.windowPosition[1] == "TOPLEFT" and ns.db.windowPosition[4] == -34, "the main window remembers where it was dragged")
+    local dialog = GatherLogDataDialog
+    check(dialog and dialog.__scripts.OnDragStop, "the data dialog can be dragged")
+    dialog.GetPoint = function() return "BOTTOM", nil, "BOTTOM", 0, 90 end
+    dialog.__scripts.OnDragStop(dialog)
+    check(ns.db.dialogPosition and ns.db.dialogPosition[4] == 90, "and remembers where")
+    SlashCmdList.GATHERLOG("reset")
+    check(ns.db.windowPosition == nil and ns.db.dialogPosition == nil and window.__point[1] == "CENTER" and dialog.__point[1] == "CENTER",
+        "/glog reset puts every window back in its starting place")
+end
+
+-- An entry in the game's options, under AddOns.
+do
+    local registered
+    Settings = {
+        RegisterCanvasLayoutCategory = function(frame, name) registered = { frame = frame, name = name }; return registered end,
+        RegisterAddOnCategory = function(category) category.added = true end,
+    }
+    ns.RegisterOptionsCategory()
+    check(registered and registered.name == "GatherLog" and registered.added, "GatherLog is listed in the game's AddOns options")
+    local open
+    for _, f in ipairs(Frames()) do
+        if f.__text == "Open GatherLog's options" and f.__scripts.OnClick then open = f end
+    end
+    closeWindow()
+    open.__scripts.OnClick(open)
+    check(ns.IsWindowShown() and labelled("Back"), "its button opens GatherLog's window on the options page")
+    ns.ToggleSettings(GatherLogWindow, 41)
+    closeWindow()
+    Settings = nil
+end
+
+-- Bug reports.
+do
+    GetBuildInfo = function() return "1.60.1", "70707", "Nov 1 2026", 16001 end
+    ns.db.debug = false
+    local before = #PRINTED
+    SlashCmdList.GATHERLOG("debug")
+    check(PRINTED[before + 1]:find("GatherLog 0.0.0-test", 1, true), "/glog debug starts with the version")
+    check(printedSince(before, "70707") and printedSince(before, "Records:") and printedSince(before, "Route:"), "then the client build, the records and the route")
+    check(ns.db.debug, "and turns on the debug messages")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("debug")
+    check(not ns.db.debug and #PRINTED == before + 1, "a second /glog debug just turns them off")
+    SlashCmdList.GATHERLOG("help")
+    check(PRINTED[#PRINTED]:find("github.com/bizzal70/GatherLog/issues", 1, true), "the help ends with where to report a problem")
+end
+
+-- The controller: B is handed back while the loot window is open.
+do
+    local bound, keys = {}, {}
+    SetOverrideBinding = function(owner, _, key) bound[owner] = key; keys[key] = true end
+    ClearOverrideBindings = function(owner) bound[owner] = nil end
+    local w = CreateFrame("Frame", "PadLootTestWindow", UIParent)
+    w:Hide()
+    ns.CloseWithPadB(w, "PadLootTestWindow")
+    w:Show(); w.__scripts.OnShow(w)
+    check(bound[w] == "PAD2", "with a window open, B closes it")
+    Fire("LOOT_OPENED")
+    check(bound[w] == nil, "while the loot window is open, B is the loot window's")
+    w:Hide(); w.__scripts.OnHide(w); w:Show(); w.__scripts.OnShow(w)
+    check(bound[w] == nil, "even for a window opened while looting")
+    Fire("LOOT_CLOSED")
+    check(bound[w] == "PAD2", "and it is borrowed again once the loot window closes")
+    w:Hide(); w.__scripts.OnHide(w)
+    Fire("LOOT_OPENED"); Fire("LOOT_CLOSED")
+    check(bound[w] == nil, "but not for a window that was closed meanwhile")
+    keys.PAD2 = nil
+    check(next(keys) == nil, "B is the only controller button GatherLog ever borrows")
+end
+
+-- No welcome for an existing install; a new install gets one, and the
+-- window opens on the character's own profession.
+do
+    local welcomed = false
+    for _, line in ipairs(PRINTED) do if line:find("Welcome", 1, true) then welcomed = true end end
+    check(not welcomed, "an existing install sees no welcome")
+    GatherLogDB = nil
+    SKILLS = { [182] = 1 }
+    local before = #PRINTED
+    local fresh = LoadAddon(ADDON_DIR, "GatherLog")
+    Fire("ADDON_LOADED", "GatherLog"); Fire("PLAYER_LOGIN")
+    local count = 0
+    for i = before + 1, #PRINTED do if PRINTED[i]:find("Welcome", 1, true) then count = count + 1 end end
+    check(count == 1, "a new install gets one welcome line")
+    SlashCmdList.GATHERLOG("")
+    check(fresh.GetWindowProfession() == "herb", "the window opens on the character's own profession")
+    SKILLS = {}
 end

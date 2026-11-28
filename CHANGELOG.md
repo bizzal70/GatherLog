@@ -1,5 +1,20 @@
 # GatherLog
 
+## 0.22.0
+
+- **A route follows one kind at a time.** `/glog route` used to mix ore, herbs, skinning spots, chests and rares into one route. Now it follows your own gathering profession's kind (ore for a miner, herbs for a herbalist), or the tab showing in the window if it is open. Name another kind to follow that instead: `/glog route herbs`, `/glog route ore`, `/glog route chests` (also `fish`, `skins`, `rares`). In the window, the tab you pick is the kind the route follows.
+- **Forgetting a record is safer.** Forget only looks at the kind you are routing (or the window's tab), and says which record it means. Press the button twice, or type `/glog forget` twice within 10 seconds, to forget it. Changed your mind? `/glog undo`, or the new **Undo** button, brings the last one back.
+- **The window opens on your own profession's tab**, not always on Ore.
+- **Bigger Skip and Stop buttons on the route panel**, easy to hit on a touchscreen or with a controller's cursor. Hide the panel with `/glog panel` (the route keeps running on the maps), lock it in place with `/glog panel lock`, or put it back with `/glog panel reset`. It remembers where you put it.
+- **New key bindings** (Key Bindings, AddOns, GatherLog): Open GatherLog, Route this zone, Skip this spot and Stop the route.
+- **Quiet switch.** GatherLog no longer has to say something in chat for every node you gather or find: tick "Quiet" in its options, or type `/glog quiet`. Errors and answers to your commands still show.
+- **Every window remembers where you put it and fits the screen.** The main window, the route panel and the export window are scaled down on small screens such as handhelds. `/glog reset`, or the button in the options, puts them all back.
+- **GatherLog is listed in the game's options** (Esc, Options, AddOns), with buttons that open its window and its options.
+- **Bug reports:** `/glog debug` now starts with the version, the game client, your professions, where you are and what is recorded. The help (`/glog help`) ends with where to report a problem.
+- **Controller:** while the loot window is open, B is left to the loot window, even with a GatherLog window open. GatherLog never uses A, X or Y.
+- New installs get a one-line welcome. Existing players won't see it.
+- Nothing in your saved records changes.
+
 ## 0.21.4
 
 - A herb or other node you couldn't gather (too low a skill, say) was noted as "(not mined)" whatever it was. It now says "(not gathered)", for every kind of node.

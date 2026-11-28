@@ -1,5 +1,17 @@
 <Bindings>
-    <Binding name="GATHERLOG_TOGGLEPINS" header="GATHERLOG" category="ADDONS">
+    <Binding name="GATHERLOG_OPEN" header="GATHERLOG" category="ADDONS">
+        GatherLog_ToggleWindow()
+    </Binding>
+    <Binding name="GATHERLOG_ROUTE" category="ADDONS">
+        GatherLog_RouteZone()
+    </Binding>
+    <Binding name="GATHERLOG_SKIP" category="ADDONS">
+        GatherLog_SkipStop()
+    </Binding>
+    <Binding name="GATHERLOG_STOP" category="ADDONS">
+        GatherLog_StopRoute()
+    </Binding>
+    <Binding name="GATHERLOG_TOGGLEPINS" category="ADDONS">
         GatherLog_TogglePins()
     </Binding>
 </Bindings>

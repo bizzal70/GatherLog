@@ -413,9 +413,10 @@ end
 local function StartSelectedRoute()
     local zone = selectedZone
     if not zone then return end
-    ns.StartRoute(zone.mapID, zone.route)
+    ns.StartRoute(zone.mapID, zone.route, profession)
     ns.RefreshPins()
-    ns.Print(("Route to %s: %d nodes, about %d yards per loop."):format(zone.name, #zone.route, zone.loop))
+    ns.Print(("Route to %s: %d %s, about %d yards per loop."):format(zone.name, #zone.route,
+        ns.KINDS[profession].plural:lower(), zone.loop))
     window:Hide()
 end
 
@@ -461,12 +462,10 @@ end
 local function CreateWindow()
     window = CreateFrame("Frame", "GatherLogWindow", UIParent)
     window:SetSize(WIDTH, HEIGHT)
-    local position = ns.db.windowPosition
-    if position then
-        window:SetPoint(position[1], UIParent, position[2], position[3], position[4])
-    else
-        window:SetPoint("CENTER")
-    end
+    ns.RestorePosition(window, "windowPosition")
+    ns.OnPositionsReset(function() ns.RestorePosition(window, "windowPosition") end)
+    -- Scaled down to fit a small screen, such as a handheld's.
+    ns.RegisterFit(window, WIDTH, HEIGHT)
     window:SetFrameStrata("HIGH")
     window:SetToplevel(true)
     window:EnableMouse(true)
@@ -496,8 +495,7 @@ local function CreateWindow()
     header:SetScript("OnDragStart", function() window:StartMoving() end)
     header:SetScript("OnDragStop", function()
         window:StopMovingOrSizing()
-        local point, _, relativePoint, x, y = window:GetPoint()
-        ns.db.windowPosition = { point, relativePoint, x, y }
+        ns.SavePosition(window, "windowPosition")
     end)
     Gradient(header, "BACKGROUND", 0.11, 0.085, 0.06, 1, 0.22, 0.165, 0.11, 1)
     local rule = header:CreateTexture(nil, "ARTWORK")
@@ -612,7 +610,13 @@ local function CreateWindow()
 end
 
 function ns.ToggleWindow()
-    if not window then CreateWindow() end
+    if not window then
+        -- The first time it opens, the window shows this character's own
+        -- gathering profession: the first of ore, herbs, fishing and
+        -- skinning it has, or ore if it has none.
+        profession = ns.ProfessionKinds()[1] or profession
+        CreateWindow()
+    end
     if window:IsShown() then
         window:Hide()
     else
@@ -626,6 +630,32 @@ end
 -- Which tab is open: "ore", "herb", "fish", "skin", "chest" or "rare".
 function ns.GetWindowProfession()
     return profession
+end
+
+-- Switches the window to one kind's tab.
+function ns.SelectWindowTab(key)
+    if not ns.KINDS[key] then return end
+    if window then
+        SelectProfession(key)
+    else
+        profession = key
+    end
+end
+
+function ns.IsWindowShown()
+    return window ~= nil and window:IsShown() and true or false
+end
+
+-- Opens the window with its options page showing.
+function ns.ShowOptionsPage()
+    if not (window and window:IsShown()) then ns.ToggleWindow() end
+    if ns.ToggleSettings(window, HEADER_HEIGHT + 1) then
+        optionsButton.label:SetText("Back")
+    else
+        -- It was already showing; the toggle hid it, so show it again.
+        ns.ToggleSettings(window, HEADER_HEIGHT + 1)
+        optionsButton.label:SetText("Back")
+    end
 end
 
 -- Called when the saved data changes.

@@ -21,9 +21,23 @@ Every character on your account adds to the same history, including characters t
 
 Click the pickaxe button on the minimap, or type `/glog` (or `/gatherlog`).
 
-1. Pick a tab (Ore, Herbs, Fish, Skins, Chests, Rares) and, if you like, one or more types in the list.
+1. Pick a tab (Ore, Herbs, Fish, Skins, Chests, Rares) and, if you like, one or more types in the list. The window opens on your own profession's tab.
 2. The right side ranks the zones you have records in. Hover a zone to see how its score was reached.
 3. Press **Start route**. An arrow shows the way to the next stop, the game's own map marker is placed on it, and the route is drawn on the world map with numbered stops.
+
+## Routes follow one kind
+
+A route follows one kind of thing at a time: ore, or herbs, or chests, never a mix. `/glog route` (or the Route this zone key) picks the kind like this:
+
+1. If the GatherLog window is open, the tab it shows.
+2. Otherwise your character's gathering profession: ore for a miner, herbs for a herbalist. A character with both gets ore.
+3. Otherwise the tab the window was last on (Ore to begin with).
+
+To follow another kind, name it: `/glog route herbs`, `/glog route ore`, `/glog route fish`, `/glog route skins`, `/glog route chests` or `/glog route rares`. In the window, pick its tab. A number after it keeps only places gathered at least that often: `/glog route herbs 2`.
+
+## The route panel
+
+While a route runs, a panel shows an arrow to the next stop, how far it is, and big **Skip** and **Stop** buttons. Drag it wherever you like; it remembers. `/glog panel` hides it (the route keeps running on the maps) or shows it again, `/glog panel lock` stops it being dragged by accident, and `/glog panel reset` puts it back. The same switches are in the options.
 
 The ranking weighs how many nodes a zone has and how often they have been there, how short a loop they make, how far away the zone is, whether it is above your level or hostile to your faction, and whether you have the skill for the nodes.
 
@@ -40,8 +54,12 @@ The **Options** button in the window, or these commands:
 | Command | What it does |
 |---|---|
 | `/glog` | Open the window |
-| `/glog route` | Route through every node in the zone you are in |
+| `/glog route` | Route through one kind of node in the zone you are in (see above) |
+| `/glog route herbs` (or `ore`, `fish`, `skins`, `chests`, `rares`) | Route through that kind |
 | `/glog skip`, `/glog stop` | Skip to the next stop, or stop the route |
+| `/glog panel` | Hide or show the route panel; `/glog panel lock` and `/glog panel reset` lock it or put it back |
+| `/glog reset` | Put every GatherLog window back in its starting place |
+| `/glog quiet` | No chat line for every node you gather or find (errors still show), or have them back |
 | `/glog show ore` (or `herb`, `fish`, `skin`, `chest`, `rare`) | Show or hide one kind of pin |
 | `/glog mine` | Show pins only for this character's professions (the default; chests and rares always show), or for everything |
 | `/glog hide` | Hide every pin on both maps, or show them again (also the **Hide pins** button, right-click on the minimap button, or a key binding) |
@@ -49,10 +67,16 @@ The **Options** button in the window, or these commands:
 | `/glog beacon`, `/glog sound` | The in-world marker, and the sound on reaching a stop |
 | `/glog detect` | Record nodes you point at on the minimap |
 | `/glog zone`, `/glog stats`, `/glog travel` | What is known about this zone, your records, and travel |
-| `/glog forget` | Delete the record nearest to you |
+| `/glog forget` | Forget the nearest record of the kind you are routing (or the window's tab). Type it twice within 10 seconds; `/glog forget herbs` picks the kind |
+| `/glog undo` | Bring back the record you forgot last |
+| `/glog debug` | Facts for a bug report, and messages about what the game reports |
 | `/glog help` | List every command |
 
 Export and import are on the Options page. An export is plain text you can keep as a backup or give to a friend; importing never loses anything you already have.
+
+The Options page also has **Forget the nearest ...** (press it twice; it goes back to normal after 4 seconds) with an **Undo** button beside it. GatherLog is also listed in the game's own options (Esc, Options, AddOns), with buttons that open it.
+
+Every GatherLog window remembers where you put it and is scaled down to fit a small screen, such as a handheld's.
 
 ## What is and is not proven
 
@@ -69,7 +93,7 @@ Written and tested outside the game, but not yet seen working in it:
 - Flight masters and transports
 - The marker in the world on the next stop
 
-If one of these does not work for you, `/glog debug` prints what the game reports, which is what is needed to fix it.
+If one of these does not work for you, `/glog debug` prints the facts needed for a bug report (version, game client, professions, zone, records) and then what the game reports. Please report problems at [github.com/bizzal70/GatherLog/issues](https://github.com/bizzal70/GatherLog/issues).
 
 ## Known limits
 
@@ -83,9 +107,11 @@ If one of these does not work for you, `/glog debug` prints what the game report
 
 Everything is saved on your own computer, in the game's saved-settings folder, as `GatherLog.lua`. Nothing is sent anywhere.
 
-## Controller
+## Controller and key bindings
 
-With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, B goes straight back to its usual job, even with the window open.
+With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. GatherLog never uses A, X or Y.
+
+Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route** and **Hide or show all pins**. Put them on controller buttons or keys as you like.
 
 ## More from this author
 

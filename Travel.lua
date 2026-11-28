@@ -114,7 +114,7 @@ local function OnTaxiMapOpened()
             local existing = ns.db.flights[id]
             if state == FLIGHT_CURRENT and here then
                 if not existing or not existing.exact then
-                    ns.Print(("Recorded flight master: %s."):format(name))
+                    ns.Chatter(("Recorded flight master: %s."):format(name))
                 end
                 local point = Point(here.map, here.x, here.y)
                 point.name, point.exact = name, true
@@ -174,7 +174,7 @@ local function RecordLink(kind, from, to)
     end
     ns.db.links[#ns.db.links + 1] = { kind = kind, a = Copy(from), b = Copy(to), count = 1 }
     if not pairKnown then
-        ns.Print((kind == "walk" and "Learned the way from %s into %s." or "Learned a transport from %s to %s."):format(
+        ns.Chatter((kind == "walk" and "Learned the way from %s into %s." or "Learned a transport from %s to %s."):format(
             ns.MapName(from.map), ns.MapName(to.map)))
     end
 end

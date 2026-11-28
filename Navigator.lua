@@ -7,7 +7,7 @@ local ARRIVE_SOUND = SOUNDKIT and SOUNDKIT.MAP_PING or 3175
 
 local STEP_ARRIVE_YARDS = 30
 
-local routeMap, route, routeIndex
+local routeMap, route, routeIndex, routeKind
 -- While the route's zone is somewhere else, the steps of the trip there
 -- (flight masters, crossings, transports) come first.
 local travel, travelIndex
@@ -119,18 +119,30 @@ end
 -- Arrow panel
 ---------------------------------------------------------------------------
 
-local nav = CreateFrame("Frame", "GatherLogNavigator", UIParent)
-nav:SetSize(250, 64)
-nav:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
+-- The panel can be hidden while the route still runs, so the work is done
+-- by a separate invisible frame (the driver), shown for as long as there
+-- is a route.
+local NAV_WIDTH, NAV_HEIGHT = 330, 72
+local NAV_POINT, NAV_X, NAV_Y = "CENTER", 0, -180
+local BUTTON_WIDTH, BUTTON_HEIGHT = 60, 34
+
+local driver = CreateFrame("Frame", "GatherLogNavigator", UIParent)
+driver:Hide()
+
+local nav = CreateFrame("Frame", "GatherLogRoutePanel", UIParent)
+nav:SetSize(NAV_WIDTH, NAV_HEIGHT)
+nav:SetPoint(NAV_POINT, UIParent, NAV_POINT, NAV_X, NAV_Y)
 nav:SetMovable(true)
 nav:SetClampedToScreen(true)
 nav:EnableMouse(true)
 nav:RegisterForDrag("LeftButton")
-nav:SetScript("OnDragStart", nav.StartMoving)
+nav:SetScript("OnDragStart", function(self)
+    if ns.db.navLocked then return end
+    self:StartMoving()
+end)
 nav:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
-    local point, _, relativePoint, x, y = self:GetPoint()
-    ns.db.navPosition = { point, relativePoint, x, y }
+    ns.SavePosition(self, "navPosition")
 end)
 nav:Hide()
 
@@ -176,8 +188,8 @@ local function DrawArrow(angle)
 end
 
 local title = nav:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-title:SetPoint("TOPLEFT", nav, "TOPLEFT", 66, -7)
-title:SetPoint("RIGHT", nav, "RIGHT", -44, 0)
+title:SetPoint("TOPLEFT", nav, "TOPLEFT", 66, -9)
+title:SetPoint("RIGHT", nav, "RIGHT", -(BUTTON_WIDTH * 2 + 16), 0)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
 
@@ -186,20 +198,25 @@ distanceText:SetPoint("LEFT", nav, "LEFT", 66, -2)
 distanceText:SetJustifyH("LEFT")
 
 local detail = nav:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-detail:SetPoint("BOTTOMLEFT", nav, "BOTTOMLEFT", 66, 7)
-detail:SetPoint("RIGHT", nav, "RIGHT", -6, 0)
+detail:SetPoint("BOTTOMLEFT", nav, "BOTTOMLEFT", 66, 9)
+detail:SetPoint("RIGHT", nav, "RIGHT", -(BUTTON_WIDTH * 2 + 16), 0)
 detail:SetJustifyH("LEFT")
 detail:SetWordWrap(false)
 
-local function SmallButton(text, tooltip, onClick)
+-- Big enough to hit on a touchscreen or with a controller's cursor.
+local function PanelButton(text, tooltip, onClick)
     local button = CreateFrame("Button", nil, nav)
-    button:SetSize(18, 18)
+    button:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
+    local fill = button:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    fill:SetColorTexture(0.2, 0.2, 0.22, 0.9)
     local hover = button:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.2)
-    local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("CENTER")
     label:SetText(text)
+    button.label = label
     button:SetScript("OnClick", onClick)
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -261,16 +278,16 @@ local function CheckTravelProgress()
     return false
 end
 
-local stopButton = SmallButton("x", "Stop the route", function()
+local stopButton = PanelButton("Stop", "Stop the route", function()
     ns.StopRoute()
     ns.RefreshPins()
 end)
-stopButton:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -3, -3)
+stopButton:SetPoint("RIGHT", nav, "RIGHT", -6, 0)
 
-local skipButton = SmallButton(">", "Skip to the next node", function()
+local skipButton = PanelButton("Skip", "Skip to the next stop", function()
     ns.SkipNode()
 end)
-skipButton:SetPoint("RIGHT", stopButton, "LEFT", -2, 0)
+skipButton:SetPoint("RIGHT", stopButton, "LEFT", -4, 0)
 
 local function FormatSeconds(seconds)
     if seconds >= 60 then
@@ -280,7 +297,7 @@ local function FormatSeconds(seconds)
 end
 
 local elapsedTotal = 0
-nav:SetScript("OnUpdate", function(self, elapsed)
+driver:SetScript("OnUpdate", function(self, elapsed)
     elapsedTotal = elapsedTotal + elapsed
     if elapsedTotal < 0.05 then return end
     elapsedTotal = 0
@@ -327,20 +344,33 @@ nav:SetScript("OnUpdate", function(self, elapsed)
     arrow:Show()
 end)
 
-function ns.StartRoute(mapID, nodes)
+-- Shows the panel while a route runs, unless the player hid it. With
+-- `place`, also puts it back where it was saved (or its starting place).
+function ns.RefreshRoutePanel(place)
+    if place then
+        ns.RestorePosition(nav, "navPosition", NAV_POINT, NAV_X, NAV_Y)
+    end
+    nav:SetShown((route ~= nil and not ns.db.navHidden) and true or false)
+end
+
+-- kind: what the route follows ("ore", "herb", ...).
+function ns.StartRoute(mapID, nodes, kind)
     routeMap, route, routeIndex = mapID, nodes, 1
+    routeKind = kind or (nodes[1] and ns.NodeProfession(nodes[1])) or nil
     if ns.IsFresh(route[1]) then
         routeIndex = NextStop(1) or 1
     end
     PlanTravel()
     ShowTarget()
-    nav:Show()
+    driver:Show()
+    ns.RefreshRoutePanel()
 end
 
 function ns.StopRoute()
-    routeMap, route, routeIndex = nil, nil, nil
+    routeMap, route, routeIndex, routeKind = nil, nil, nil, nil
     travel, travelIndex = nil, nil
     ClearBeacon()
+    driver:Hide()
     nav:Hide()
 end
 
@@ -356,9 +386,9 @@ function ns.SkipNode()
     end
 end
 
--- Returns the active route's map, node list, and current index.
+-- Returns the active route's map, node list, current index, and kind.
 function ns.GetRoute()
-    return routeMap, route, routeIndex
+    return routeMap, route, routeIndex, routeKind
 end
 
 -- Mining a node on the route moves the route on to the one after it.
@@ -374,9 +404,7 @@ function ns.OnNodeMined(node)
 end
 
 ns.onLogin[#ns.onLogin + 1] = function()
-    local position = ns.db.navPosition
-    if position then
-        nav:ClearAllPoints()
-        nav:SetPoint(position[1], UIParent, position[2], position[3], position[4])
-    end
+    ns.RestorePosition(nav, "navPosition", NAV_POINT, NAV_X, NAV_Y)
+    ns.RegisterFit(nav, NAV_WIDTH, NAV_HEIGHT)
+    ns.OnPositionsReset(function() ns.RefreshRoutePanel(true) end)
 end

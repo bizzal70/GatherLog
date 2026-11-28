@@ -84,10 +84,85 @@ local defaults = {
     beacon = true,
     sound = true,
     minimapAngle = 3.6,
+    quiet = false,      -- no chat line for every node gathered or found
+    navHidden = false,  -- the route panel is hidden; the route still runs
+    navLocked = false,  -- the route panel cannot be dragged
 }
 
 function ns.Print(msg)
     print("|cffd9a066GatherLog|r: " .. tostring(msg))
+end
+
+-- Chat lines about everyday finds ("New node: ...", "Copper Vein, visit 3").
+-- The quiet switch silences these; errors, answers to commands and debug
+-- output go through ns.Print and always show.
+function ns.Chatter(msg)
+    if ns.db and ns.db.quiet then return end
+    ns.Print(msg)
+end
+
+---------------------------------------------------------------------------
+-- Window positions and size
+---------------------------------------------------------------------------
+
+-- Remembers where a window was put, under ns.db[key].
+function ns.SavePosition(frame, key)
+    local point, _, relativePoint, x, y = frame:GetPoint()
+    if point then
+        ns.db[key] = { point, relativePoint, x, y }
+    end
+end
+
+-- Puts a window where it was last left, or at its starting place.
+function ns.RestorePosition(frame, key, point, x, y)
+    frame:ClearAllPoints()
+    local saved = ns.db and ns.db[key]
+    if type(saved) == "table" and saved[1] then
+        frame:SetPoint(saved[1], UIParent, saved[2] or saved[1], saved[3] or 0, saved[4] or 0)
+    else
+        frame:SetPoint(point or "CENTER", UIParent, point or "CENTER", x or 0, y or 0)
+    end
+end
+
+-- Scales a window down so it fits a small screen (a handheld, say), and
+-- never up. Returns the scale used.
+function ns.FitToScreen(frame, width, height)
+    local ok, screenWidth, screenHeight = pcall(function() return UIParent:GetWidth(), UIParent:GetHeight() end)
+    local scale = 1
+    if ok and type(screenWidth) == "number" and type(screenHeight) == "number"
+        and screenWidth > 0 and screenHeight > 0 then
+        scale = math.min(1, screenWidth * 0.95 / width, screenHeight * 0.92 / height)
+    end
+    pcall(frame.SetScale, frame, scale)
+    return scale
+end
+
+-- Windows that are fitted again whenever the screen size or UI scale changes.
+local fitted = {}
+function ns.RegisterFit(frame, width, height)
+    fitted[#fitted + 1] = { frame, width, height }
+    ns.FitToScreen(frame, width, height)
+end
+
+do
+    local watcher = CreateFrame("Frame")
+    watcher:SetScript("OnEvent", function()
+        for _, entry in ipairs(fitted) do
+            pcall(ns.FitToScreen, entry[1], entry[2], entry[3])
+        end
+    end)
+    for _, event in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
+        pcall(watcher.RegisterEvent, watcher, event)
+    end
+end
+
+-- Puts every window back in its starting place.
+local resetListeners = {}
+function ns.OnPositionsReset(listener) resetListeners[#resetListeners + 1] = listener end
+function ns.ResetPositions()
+    ns.db.windowPosition, ns.db.navPosition, ns.db.dialogPosition = nil, nil, nil
+    for _, listener in ipairs(resetListeners) do pcall(listener) end
+    ns.Print("Every GatherLog window is back in its starting place.")
 end
 
 -- Values can be secret on this client (mostly in combat). Secret values
@@ -376,19 +451,19 @@ function ns.RecordNode(name, kind, approx, profession, offset)
         if quiet then
             -- Found over and over in one place: only the first is announced.
             if isNew then
-                ns.Print(quiet:format(name, ns.MapName(mapID)))
+                ns.Chatter(quiet:format(name, ns.MapName(mapID)))
             end
         elseif kind == "seen" then
             if isNew then
-                ns.Print(("Spotted %s in %s%s."):format(name, ns.MapName(mapID),
+                ns.Chatter(("Spotted %s in %s%s."):format(name, ns.MapName(mapID),
                     approx and " (approximate location)" or ""))
             end
         elseif kind == "failed" then
-            ns.Print(("Noted %s in %s (not gathered)."):format(name, ns.MapName(mapID)))
+            ns.Chatter(("Noted %s in %s (not gathered)."):format(name, ns.MapName(mapID)))
         elseif isNew then
-            ns.Print(("New node: %s in %s (%d known here)."):format(name, ns.MapName(mapID), #nodes))
+            ns.Chatter(("New node: %s in %s (%d known here)."):format(name, ns.MapName(mapID), #nodes))
         else
-            ns.Print(("%s, visit %d."):format(name, node.count))
+            ns.Chatter(("%s, visit %d."):format(name, node.count))
         end
     end
     node.last = now
@@ -408,7 +483,95 @@ function ns.RecordNode(name, kind, approx, profession, offset)
     return node
 end
 
-local function StartZoneRoute(minVisits)
+---------------------------------------------------------------------------
+-- Which kind a route follows
+---------------------------------------------------------------------------
+
+-- Words a player may type for each kind: "/glog route herbs".
+local KIND_WORDS = {
+    ore = "ore", ores = "ore", mining = "ore", mine = "ore", vein = "ore", veins = "ore",
+    herb = "herb", herbs = "herb", herbalism = "herb",
+    fish = "fish", fishing = "fish", pool = "fish", pools = "fish",
+    skin = "skin", skins = "skin", skinning = "skin",
+    chest = "chest", chests = "chest", treasure = "chest",
+    rare = "rare", rares = "rare",
+}
+-- The word to suggest for each kind, and one of it in a sentence.
+local KIND_SLASH = { ore = "ore", herb = "herbs", fish = "fish", skin = "skins", chest = "chests", rare = "rares" }
+local KIND_ONE = { ore = "ore node", herb = "herb", fish = "fishing pool", skin = "skinning spot", chest = "chest", rare = "rare creature" }
+
+function ns.KindFromWord(word)
+    local key = type(word) == "string" and KIND_WORDS[word:lower()]
+    if key and ns.KINDS[key] then return key end
+end
+
+-- One of a kind, in a sentence: "herb", "ore node", "fishing pool".
+function ns.KindOne(kind)
+    return KIND_ONE[kind] or ns.KINDS[kind].label:lower()
+end
+local KindOne = ns.KindOne
+
+-- The kinds this character has the gathering profession for, in tab order
+-- (ore, herbs, fishing, skinning). Empty when it has none, or the client
+-- will not say.
+function ns.ProfessionKinds()
+    local kinds = {}
+    for _, kind in ipairs(ns.KindList()) do
+        if kind.skill and ns.GetSkill(kind.key) then
+            kinds[#kinds + 1] = kind.key
+        end
+    end
+    return kinds
+end
+
+-- The kind a route follows when none is named: the tab showing in the
+-- window if it is open, otherwise this character's first gathering
+-- profession, otherwise the window's last tab (ore to begin with).
+function ns.DefaultKind()
+    if ns.IsWindowShown and ns.IsWindowShown() then
+        return ns.GetWindowProfession()
+    end
+    return ns.ProfessionKinds()[1] or (ns.GetWindowProfession and ns.GetWindowProfession()) or "ore"
+end
+
+-- How many records of each kind one zone has.
+local function CountKinds(mapID)
+    local counts = {}
+    for _, node in ipairs(ns.db.nodes[mapID] or {}) do
+        local kind = ns.NodeProfession(node)
+        counts[kind] = (counts[kind] or 0) + 1
+    end
+    return counts
+end
+
+-- The other kind with the most records in a zone, to suggest instead.
+local function OtherKind(counts, kind)
+    local best, bestCount
+    for _, info in ipairs(ns.KindList()) do
+        local count = counts[info.key] or 0
+        if info.key ~= kind and count > 0 and (not bestCount or count > bestCount) then
+            best, bestCount = info.key, count
+        end
+    end
+    return best
+end
+
+-- "/glog route", "/glog route herbs", "/glog route 3", "/glog route herbs 3".
+-- A route follows one kind only.
+function ns.StartZoneRoute(rest)
+    local kind, minVisits
+    for word in (rest or ""):gmatch("%S+") do
+        if tonumber(word) then
+            minVisits = tonumber(word)
+        elseif ns.KindFromWord(word) then
+            kind = ns.KindFromWord(word)
+        else
+            ns.Print(("GatherLog has no route for \"%s\". Use ore, herbs, fish, skins, chests or rares."):format(word))
+            return
+        end
+    end
+    kind = kind or ns.DefaultKind()
+    minVisits = minVisits or 0
     local mapID, x, y = ns.GetPlayerPosition()
     if not mapID then
         ns.Print("Could not read your position.")
@@ -416,18 +579,42 @@ local function StartZoneRoute(minVisits)
     end
     local pool = {}
     for _, node in ipairs(ns.db.nodes[mapID] or {}) do
-        if node.count >= minVisits then
+        if ns.NodeProfession(node) == kind and node.count >= minVisits then
             pool[#pool + 1] = node
         end
     end
+    local plural = ns.KINDS[kind].plural:lower()
+    local other = OtherKind(CountKinds(mapID), kind)
     local route, length = ns.BuildRoute(mapID, x, y, pool)
     if #route == 0 then
-        ns.Print(("No nodes mined at least %d times recorded in %s yet."):format(minVisits, ns.MapName(mapID)))
+        if minVisits > 0 then
+            ns.Print(("No %s gathered at least %d times recorded in %s yet."):format(plural, minVisits, ns.MapName(mapID)))
+        else
+            ns.Print(("No %s recorded in %s yet."):format(plural, ns.MapName(mapID)))
+        end
+        if other then
+            ns.Print(("There are %s here: type /glog route %s."):format(ns.KINDS[other].plural:lower(), KIND_SLASH[other] or other))
+        end
         return
     end
-    ns.StartRoute(mapID, route)
-    ns.Print(("Route through %d nodes in %s, about %d yards per loop."):format(#route, ns.MapName(mapID), length))
+    ns.StartRoute(mapID, route, kind)
+    ns.Print(("Route through %d %s in %s, about %d yards per loop.%s"):format(#route, plural, ns.MapName(mapID), length,
+        other and (" For %s instead: /glog route %s."):format(ns.KINDS[other].plural:lower(), KIND_SLASH[other] or other) or ""))
 end
+
+-- For the key bindings (Bindings.xml).
+function GatherLog_ToggleWindow() ns.ToggleWindow() end
+function GatherLog_RouteZone() ns.StartZoneRoute("") end
+function GatherLog_SkipStop() ns.SkipNode() end
+function GatherLog_StopRoute()
+    ns.StopRoute()
+    ns.RefreshPins()
+    ns.Print("Route stopped.")
+end
+BINDING_NAME_GATHERLOG_OPEN = "Open GatherLog"
+BINDING_NAME_GATHERLOG_ROUTE = "Route this zone"
+BINDING_NAME_GATHERLOG_SKIP = "Skip this spot"
+BINDING_NAME_GATHERLOG_STOP = "Stop the route"
 
 local function PrintStats()
     local zones, total = 0, 0
@@ -450,26 +637,155 @@ local function PrintStats()
     end
 end
 
-function ns.ForgetNearest()
+---------------------------------------------------------------------------
+-- Forgetting the nearest record: two presses, and one step of undo
+---------------------------------------------------------------------------
+
+local FORGET_YARDS = 30
+-- How long "/glog forget" waits for the second one.
+ns.FORGET_SLASH_SECONDS = 10
+
+local pendingForget   -- { node =, expires = } after the first press
+local lastForgotten   -- { node =, mapID =, index = } for /glog undo
+
+-- The kind forgetting works on: the route's kind while one is followed,
+-- otherwise the same kind a new route would follow.
+function ns.ForgetKind()
+    local _, route, _, routeKind = ns.GetRoute()
+    if route and routeKind then return routeKind end
+    return ns.DefaultKind()
+end
+
+-- The first press says which record would go; a second press within
+-- `seconds` (default ns.FORGET_SLASH_SECONDS) on the same record forgets
+-- it. Only records of one kind are considered. Returns "armed" or
+-- "forgotten" and the node, or nothing when there is no record near.
+function ns.ForgetNearest(kind, seconds)
+    kind = kind or ns.ForgetKind()
     local mapID, x, y = ns.GetPlayerPosition()
-    if not mapID then return end
-    local node, index = NearestNode(mapID, x, y, 30)
-    if not node then
-        ns.Print("No recorded node within 30 yards.")
+    if not mapID then
+        ns.Print("Could not read your position.")
         return
     end
+    local node, index = NearestNode(mapID, x, y, FORGET_YARDS, kind)
+    if not node then
+        pendingForget = nil
+        ns.Print(("No %s recorded within %d yards."):format(KindOne(kind), FORGET_YARDS))
+        return
+    end
+    local now = GetTime()
+    if not (pendingForget and pendingForget.node == node and now <= pendingForget.expires) then
+        pendingForget = { node = node, expires = now + (seconds or ns.FORGET_SLASH_SECONDS) }
+        ns.Print(("Forget the %s %s, %d yards away? %s"):format(KindOne(kind), ns.NodeName(node),
+            ns.Distance(mapID, x, y, node.x, node.y),
+            seconds and "Press again to forget it."
+                or ("Type /glog forget again within %d seconds to forget it."):format(ns.FORGET_SLASH_SECONDS)))
+        return "armed", node
+    end
+    pendingForget = nil
     table.remove(ns.db.nodes[mapID], index)
-    ns.StopRoute()
+    lastForgotten = { node = node, mapID = mapID, index = index }
+    local _, route = ns.GetRoute()
+    for _, stop in ipairs(route or {}) do
+        if stop == node then
+            ns.StopRoute()
+            ns.Print("The route stopped, because that was one of its stops.")
+            break
+        end
+    end
     ns.RefreshPins()
     ns.RefreshWindow()
-    ns.Print(("Forgot %s."):format(ns.NodeName(node)))
+    ns.Print(("Forgot %s. Type /glog undo to bring it back."):format(ns.NodeName(node)))
+    return "forgotten", node
+end
+
+-- Brings back the record forgotten last. Only the last one is kept, and
+-- only until the game is closed or reloaded.
+function ns.UndoForget()
+    local last = lastForgotten
+    if not last then
+        ns.Print("There is nothing to undo.")
+        return false
+    end
+    lastForgotten = nil
+    local nodes = ns.db.nodes[last.mapID]
+    if not nodes then
+        nodes = {}
+        ns.db.nodes[last.mapID] = nodes
+    end
+    table.insert(nodes, math.min(last.index, #nodes + 1), last.node)
+    if not ns.KINDS[ns.NodeProfession(last.node)].notKnownByName then
+        for name in pairs(last.node.names) do
+            ns.knownNames[name] = ns.NodeProfession(last.node)
+        end
+    end
+    ns.RefreshPins()
+    ns.RefreshWindow()
+    ns.Print(("Brought back %s."):format(ns.NodeName(last.node)))
+    return true
+end
+
+function ns.CanUndoForget()
+    return lastForgotten ~= nil
+end
+
+---------------------------------------------------------------------------
+-- Bug reports
+---------------------------------------------------------------------------
+
+-- What /glog debug prints first: what is needed to make sense of a report.
+local function PrintReport()
+    ns.Print(ns.VersionText() .. ".")
+    local ok, build, buildNumber, _, interface = pcall(GetBuildInfo)
+    if ok and build then
+        ns.Print(("Game client %s (build %s), interface %s."):format(tostring(build), tostring(buildNumber), tostring(interface)))
+    end
+    local professions = {}
+    for _, key in ipairs(ns.ProfessionKinds()) do
+        professions[#professions + 1] = ("%s %d"):format(ns.KINDS[key].skill.name, ns.GetSkill(key))
+    end
+    local level = UnitLevel("player")
+    ns.Print(("Character: level %s, professions: %s."):format(ns.IsUsable(level) and tostring(level) or "?",
+        #professions > 0 and table.concat(professions, ", ") or "none"))
+    local mapID, x, y = ns.GetPlayerPosition()
+    if mapID then
+        ns.Print(("Zone: %s (map %d), at %.1f, %.1f."):format(ns.MapName(mapID), mapID, x * 100, y * 100))
+    else
+        ns.Print("Zone: the game is not giving your position.")
+    end
+    local total, here = {}, mapID and CountKinds(mapID) or {}
+    for _, nodes in pairs(ns.db.nodes) do
+        for _, node in ipairs(nodes) do
+            local kind = ns.NodeProfession(node)
+            total[kind] = (total[kind] or 0) + 1
+        end
+    end
+    local parts = {}
+    for _, info in ipairs(ns.KindList()) do
+        parts[#parts + 1] = ("%s %d (%d here)"):format(info.label:lower(), total[info.key] or 0, here[info.key] or 0)
+    end
+    ns.Print("Records: " .. table.concat(parts, ", ") .. ".")
+    local routeMap, route, routeIndex, routeKind = ns.GetRoute()
+    if route then
+        ns.Print(("Route: %d %s in %s, at stop %d."):format(#route, ns.KINDS[routeKind or "ore"].plural:lower(),
+            ns.MapName(routeMap), routeIndex))
+    else
+        ns.Print("Route: none.")
+    end
+    ns.Print(("Settings: quiet %s, pins hidden %s, only my professions %s, route panel %s."):format(
+        ns.db.quiet and "on" or "off", ns.db.hidePins and "yes" or "no", ns.db.onlyMyProfessions and "on" or "off",
+        ns.db.navHidden and "hidden" or (ns.db.navLocked and "locked" or "shown")))
 end
 
 local function PrintHelp()
     ns.Print("/glog - open the GatherLog window")
-    ns.Print("/glog route [min times mined] - route through every node in this zone")
+    ns.Print("/glog route - route through one kind of node in this zone: your profession's, or the window's tab")
+    ns.Print("/glog route herbs (or ore, fish, skins, chests, rares) [min times gathered] - route through that kind")
     ns.Print("/glog skip - skip to the next node on the route")
     ns.Print("/glog stop - stop the route")
+    ns.Print("/glog panel - hide or show the route panel (/glog panel lock, /glog panel reset)")
+    ns.Print("/glog reset - put every GatherLog window back in its starting place")
+    ns.Print("/glog quiet - no chat line for every node gathered or found, or chat lines again")
     ns.Print("/glog stats - how many nodes are recorded")
     ns.Print("/glog version - the addon's version and the layout of its saved data")
     ns.Print("/glog zone - what is known about this zone's level and faction, and from where")
@@ -484,8 +800,10 @@ local function PrintHelp()
     ns.Print("/glog beacon - turn the in-world marker on the next node on or off")
     ns.Print("/glog sound - turn the arrival sound on or off")
     ns.Print("/glog add [name] - record an ore node where you stand (/glog add herb, fish, skin, chest or rare [name] for the others)")
-    ns.Print("/glog forget - delete the recorded node nearest to you")
-    ns.Print("/glog debug - print every spell cast, to diagnose nodes not recording")
+    ns.Print("/glog forget - forget the nearest record of the kind you are routing (type it twice)")
+    ns.Print("/glog undo - bring back the record you forgot last")
+    ns.Print("/glog debug - facts for a bug report, and turn on messages about casts and tooltips")
+    ns.Print("Found a problem? Report it at github.com/bizzal70/GatherLog/issues")
 end
 
 SLASH_GATHERLOG1 = "/glog"
@@ -496,13 +814,35 @@ SlashCmdList.GATHERLOG = function(msg)
     if command == "" then
         ns.ToggleWindow()
     elseif command == "route" then
-        StartZoneRoute(tonumber(rest) or 0)
+        ns.StartZoneRoute(rest)
     elseif command == "skip" then
         ns.SkipNode()
     elseif command == "stop" then
-        ns.StopRoute()
-        ns.RefreshPins()
-        ns.Print("Route stopped.")
+        GatherLog_StopRoute()
+    elseif command == "panel" then
+        local option = rest:lower()
+        if option == "lock" then
+            ns.db.navLocked = not ns.db.navLocked
+            ns.Print(ns.db.navLocked and "Route panel locked: it can no longer be dragged. Type /glog panel lock again to unlock it."
+                or "Route panel unlocked: drag it wherever you like.")
+        elseif option == "reset" then
+            ns.db.navPosition = nil
+            ns.RefreshRoutePanel(true)
+            ns.Print("Route panel back in its starting place.")
+        else
+            ns.db.navHidden = not ns.db.navHidden
+            ns.Print(ns.db.navHidden and "Route panel hidden. A route still runs on the maps; type /glog panel to bring the panel back."
+                or "Route panel shown while a route runs.")
+        end
+        ns.RefreshRoutePanel()
+    elseif command == "reset" then
+        ns.ResetPositions()
+    elseif command == "quiet" then
+        ns.db.quiet = not ns.db.quiet
+        ns.Print(ns.db.quiet and "Quiet: no chat line for each node gathered or found. Type /glog quiet to have them back."
+            or "Chat lines for each node gathered or found are back.")
+    elseif command == "undo" then
+        ns.UndoForget()
     elseif command == "stats" then
         PrintStats()
     elseif command == "version" then
@@ -561,7 +901,7 @@ SlashCmdList.GATHERLOG = function(msg)
             ns.RecordNode(rest ~= "" and rest or "Manual node")
         end
     elseif command == "forget" then
-        ns.ForgetNearest()
+        ns.ForgetNearest(ns.KindFromWord(rest))
     elseif command == "show" then
         local kind = rest:lower()
         if ns.KINDS[kind] then
@@ -573,8 +913,10 @@ SlashCmdList.GATHERLOG = function(msg)
             ns.Print("Use /glog show ore, herb, fish, skin, chest or rare.")
         end
     elseif command == "debug" then
+        if not ns.db.debug then PrintReport() end
         ns.db.debug = not ns.db.debug
-        ns.Print("Debug " .. (ns.db.debug and "on." or "off."))
+        ns.Print(ns.db.debug and "Debug messages on: casts, tooltips and errors are printed. Type /glog debug again to stop them."
+            or "Debug messages off.")
     else
         PrintHelp()
     end
@@ -591,6 +933,8 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", function(self, event, arg1)
     if event == "ADDON_LOADED" then
         if arg1 ~= addonName then return end
+        -- No saved data at all means a new install, which gets a welcome.
+        ns.newInstall = GatherLogDB == nil
         GatherLogDB = GatherLogDB or {}
         for key, value in pairs(defaults) do
             if GatherLogDB[key] == nil then
@@ -621,6 +965,10 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         end
         for _, init in ipairs(ns.onLogin) do
             init()
+        end
+        if ns.newInstall then
+            ns.newInstall = nil
+            ns.Print("Welcome! GatherLog remembers where your characters find ore, herbs and more, and routes you back. Type /glog to open it, or /glog help for commands.")
         end
     end
 end)

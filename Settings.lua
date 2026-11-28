@@ -6,15 +6,20 @@ local _, ns = ...
 -- Choices for how long a gathered node is left out of routes; 0 is never.
 local SKIP_CHOICES = { 0, 5, 10, 15, 30 }
 
+-- How long the forget button waits for its second press.
+local FORGET_BUTTON_SECONDS = 4
+
 local panel, dialog, editBox, dialogNote, importButton
 local checkboxes = {}
-local skipButton, deleteZoneButton
+local skipButton, deleteZoneButton, forgetButton, undoButton
 local deleteArmed = false
+local forgetPress = 0   -- counts presses, so an old reset timer does nothing
 
 local function RefreshEverything()
     ns.RefreshPins()
     ns.RefreshMinimapPins()
     ns.RefreshBeacon()
+    ns.RefreshRoutePanel()
 end
 
 ---------------------------------------------------------------------------
@@ -25,10 +30,21 @@ local function CreateDialog()
     local UI = ns.UI
     dialog = CreateFrame("Frame", "GatherLogDataDialog", UIParent)
     dialog:SetSize(560, 380)
-    dialog:SetPoint("CENTER")
+    ns.RestorePosition(dialog, "dialogPosition")
+    ns.OnPositionsReset(function() ns.RestorePosition(dialog, "dialogPosition") end)
+    ns.RegisterFit(dialog, 560, 380)
     dialog:SetFrameStrata("DIALOG")
     dialog:SetToplevel(true)
     dialog:EnableMouse(true)
+    -- Dragged by any part outside the text box, and remembered.
+    dialog:SetMovable(true)
+    dialog:SetClampedToScreen(true)
+    dialog:RegisterForDrag("LeftButton")
+    dialog:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    dialog:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        ns.SavePosition(self, "dialogPosition")
+    end)
     dialog:Hide()
     UI.Fill(dialog, 0.05, 0.05, 0.06, 0.98)
     UI.Outline(dialog, UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.6)
@@ -173,6 +189,36 @@ local function CycleSkip()
     ns.RefreshPins()
 end
 
+local function ForgetText()
+    return ("Forget the nearest %s"):format(ns.KindOne(ns.GetWindowProfession()))
+end
+
+local function RefreshForgetButtons()
+    if forgetButton then forgetButton.label:SetText(ForgetText()) end
+    if undoButton then undoButton:SetAlpha(ns.CanUndoForget() and 1 or 0.4) end
+end
+
+-- Two presses, as with deleting a zone: the first relabels the button and
+-- says in chat which record would go; it reverts after a few seconds.
+local function ForgetPressed()
+    forgetPress = forgetPress + 1
+    local press = forgetPress
+    local result = ns.ForgetNearest(ns.GetWindowProfession(), FORGET_BUTTON_SECONDS)
+    if result == "armed" then
+        forgetButton.label:SetText("Press again to forget it")
+        C_Timer.After(FORGET_BUTTON_SECONDS, function()
+            if press == forgetPress then RefreshForgetButtons() end
+        end)
+    else
+        RefreshForgetButtons()
+    end
+end
+
+local function UndoPressed()
+    ns.UndoForget()
+    RefreshForgetButtons()
+end
+
 local function ResetDeleteButton()
     deleteArmed = false
     if deleteZoneButton then
@@ -256,6 +302,12 @@ local function CreatePanel(window, topOffset)
         function() return ns.db.sound end, function(v) ns.db.sound = v end), right)
     Place(CreateCheckbox(panel, "Record nodes pointed at on the minimap",
         function() return ns.db.minimapDetect end, function(v) ns.db.minimapDetect = v end), right)
+    Place(CreateCheckbox(panel, "Quiet: no chat line for every find",
+        function() return ns.db.quiet end, function(v) ns.db.quiet = v end), right)
+    Place(CreateCheckbox(panel, "Show the route panel",
+        function() return not ns.db.navHidden end, function(v) ns.db.navHidden = not v end), right)
+    Place(CreateCheckbox(panel, "Lock the route panel in place",
+        function() return ns.db.navLocked end, function(v) ns.db.navLocked = v end), right)
     y = y - 6
     skipButton = UI.CreateButton(panel, "", 320, false, CycleSkip)
     skipButton:SetPoint("TOPLEFT", right, y)
@@ -269,12 +321,18 @@ local function CreatePanel(window, topOffset)
     local import = UI.CreateButton(panel, "Import", 156, false, ShowImport)
     import:SetPoint("LEFT", export, "RIGHT", 8, 0)
     y = y - 36
-    local forget = UI.CreateButton(panel, "Delete the record nearest to me", 320, false, function() ns.ForgetNearest() end)
-    forget:SetPoint("TOPLEFT", right, y)
+    forgetButton = UI.CreateButton(panel, "", 236, false, ForgetPressed)
+    forgetButton:SetPoint("TOPLEFT", right, y)
+    undoButton = UI.CreateButton(panel, "Undo", 76, false, UndoPressed)
+    undoButton:SetPoint("LEFT", forgetButton, "RIGHT", 8, 0)
+    RefreshForgetButtons()
     y = y - 36
     deleteZoneButton = UI.CreateButton(panel, "", 320, false, DeleteZoneRecords)
     deleteZoneButton:SetPoint("TOPLEFT", right, y)
     ResetDeleteButton()
+    y = y - 36
+    local resetButton = UI.CreateButton(panel, "Put every window back in its place", 320, false, function() ns.ResetPositions() end)
+    resetButton:SetPoint("TOPLEFT", right, y)
 end
 
 -- Shows or hides the options page over the main window's lists. Returns
@@ -290,6 +348,8 @@ function ns.ToggleSettings(window, topOffset)
         box.Refresh()
     end
     skipButton.label:SetText(SkipText())
+    forgetPress = forgetPress + 1
+    RefreshForgetButtons()
     panel:Show()
     return true
 end
@@ -297,3 +357,50 @@ end
 function ns.HideSettings()
     if panel then panel:Hide() end
 end
+
+---------------------------------------------------------------------------
+-- An entry in the game's own options (Esc, Options, AddOns)
+---------------------------------------------------------------------------
+
+local function RegisterOptionsCategory()
+    if ns.optionsCategory then return end
+    if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
+    local page = CreateFrame("Frame")
+    local title = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText("GatherLog")
+    local text = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+    text:SetWidth(520)
+    text:SetJustifyH("LEFT")
+    text:SetText("Remembers where your characters find ore, herbs, fishing pools, skinning spots, chests and rares, ranks the best places to go, and routes you there. Its options are in its own window.")
+    local function CloseGameOptions()
+        if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then
+            pcall(HideUIPanel, SettingsPanel)
+        end
+    end
+    local open = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    open:SetSize(220, 26)
+    open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    open:SetText("Open GatherLog")
+    open:SetScript("OnClick", function()
+        CloseGameOptions()
+        if not ns.IsWindowShown() then ns.ToggleWindow() end
+    end)
+    local options = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    options:SetSize(220, 26)
+    options:SetPoint("LEFT", open, "RIGHT", 8, 0)
+    options:SetText("Open GatherLog's options")
+    options:SetScript("OnClick", function()
+        CloseGameOptions()
+        ns.ShowOptionsPage()
+    end)
+    local category = Settings.RegisterCanvasLayoutCategory(page, "GatherLog")
+    Settings.RegisterAddOnCategory(category)
+    ns.optionsCategory = category or true
+end
+
+function ns.RegisterOptionsCategory()
+    return pcall(RegisterOptionsCategory)
+end
+pcall(RegisterOptionsCategory)
