@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.26.0
+
+- **TomTom:** with TomTom installed, the next stop on a route (and a rare's map pin) gets TomTom's arrow too, as many players expect, and it's removed when the route stops. Untick "TomTom's arrow too" in the options, or `/glog tomtom`.
+
 ## 0.25.0
 
 - **A route now carries on after a /reload,** or when you log back in on the same character within half an hour: same zone, same kind, at the stop you had reached, and chat says so ("Carrying on your route in Elwynn Forest: stop 4 of 12"). Stops you forgot in the meantime are left out. Stopping the route forgets it.

@@ -791,7 +791,7 @@ for _, f in ipairs(Frames()) do
         f.__scripts.OnClick(f, "LeftButton"); f.__scripts.OnClick(f, "LeftButton"); toggles = toggles + 1
     end
 end
-check(toggles == 18, "every options checkbox toggles and toggles back (" .. toggles .. ")")
+check(toggles == 19, "every options checkbox toggles and toggles back (" .. toggles .. ")")
 check(ns.db.showPins and ns.db.showMinimapPins and ns.db.beacon and ns.db.sound and ns.db.minimapDetect and ns.db.showKinds.rare
     and not ns.db.quiet and not ns.db.navHidden and not ns.db.navLocked, "options are back where they started")
 -- every button on the page and in the export dialog
@@ -1396,3 +1396,19 @@ do
     time = realTime
 end
 
+-- 0.26.0: TomTom's arrow along a route.
+do
+    local added, removed = {}, {}
+    TomTom = {
+        AddWaypoint = function(_, map, x, y, opts) added[#added + 1] = { map, x, y, opts.title }; return "uid" .. #added end,
+        RemoveWaypoint = function(_, uid) removed[#removed + 1] = uid end,
+    }
+    PLAYER.map, PLAYER.x, PLAYER.y = 1, 0.5, 0.5
+    ns.db.beacon = true
+    local node = { x = 0.2, y = 0.3, count = 1, first = 0, last = 0, names = { ["Copper Vein"] = 1 } }
+    ns.StartRoute(1, { node }, "ore", 1)
+    check(#added >= 1 and added[#added][2] == 0.2 and added[#added][4] == "Copper Vein", "a route's stop gets TomTom's arrow too")
+    ns.StopRoute()
+    check(#removed >= 1, "and stopping the route removes it")
+    TomTom = nil
+end

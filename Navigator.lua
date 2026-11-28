@@ -47,9 +47,33 @@ local savedWaypoint          -- the player's own pin, restored when the route en
 local beaconForbidden = false -- the client refused the tracking call this session
 local beaconRetry = false     -- tracking was refused in combat; try again after
 
+
+-- TomTom, when it's installed (many players expect its arrow): the same
+-- spot as the map pin gets a TomTom waypoint too, removed with the pin.
+-- Off with the "tomtom" setting.
+local tomtomUid
+function ns.TomTomClear()
+    if tomtomUid and type(TomTom) == "table" and TomTom.RemoveWaypoint then
+        pcall(TomTom.RemoveWaypoint, TomTom, tomtomUid)
+    end
+    tomtomUid = nil
+end
+function ns.TomTomPoint(mapID, x, y, title)
+    ns.TomTomClear()
+    if not (ns.db and ns.db.tomtom ~= false) or type(TomTom) ~= "table" or not TomTom.AddWaypoint then return false end
+    local ok, uid = pcall(TomTom.AddWaypoint, TomTom, mapID, x, y,
+        { title = title, persistent = false, minimap = true, world = true, from = "GatherLog" })
+    if ok and uid then tomtomUid = uid end
+    return ok and uid ~= nil
+end
+function ns.TomTomLoaded()
+    return type(TomTom) == "table" and TomTom.AddWaypoint ~= nil
+end
+
 local function ClearBeacon()
     if not beaconSet then return end
     beaconSet = false
+    ns.TomTomClear()
     C_Map.ClearUserWaypoint()
     if savedWaypoint then
         pcall(C_Map.SetUserWaypoint, savedWaypoint)
@@ -71,6 +95,7 @@ local function UpdateBeacon()
     end
     if not pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(targetMap, target.x, target.y)) then return end
     beaconSet = true
+    ns.TomTomPoint(targetMap, target.x, target.y, target.names and next(target.names) or "GatherLog")
 
     -- The map pin alone is useful; tracking it is what draws the marker in
     -- the world. If the client refuses that call it reports it through the

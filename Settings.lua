@@ -306,6 +306,8 @@ local function CreatePanel(window, topOffset)
     y = top - 22
     Place(CreateCheckbox(panel, "In-world marker on the next stop",
         function() return ns.db.beacon end, function(v) ns.db.beacon = v end), right)
+    Place(CreateCheckbox(panel, "TomTom's arrow too, when it's installed",
+        function() return ns.db.tomtom ~= false end, function(v) ns.db.tomtom = v; if not v then ns.TomTomClear() end end), right)
     Place(CreateCheckbox(panel, "Sound on reaching a stop",
         function() return ns.db.sound end, function(v) ns.db.sound = v end), right)
     Place(CreateCheckbox(panel, "Record nodes pointed at on the minimap",

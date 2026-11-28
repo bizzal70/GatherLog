@@ -117,6 +117,7 @@ function ns.PinRare()
     if not pinTarget or (ns.GetRoute and ns.GetRoute()) then return false end
     if not (UiMapPoint and C_Map and C_Map.SetUserWaypoint) then return false end
     local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(pinTarget[1], pinTarget[2], pinTarget[3]))
+    if ok and ns.TomTomPoint then ns.TomTomPoint(pinTarget[1], pinTarget[2], pinTarget[3], "Rare") end
     if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
         pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
     end
