@@ -244,12 +244,34 @@ local function NextStop(from)
     end
 end
 
+-- The route in progress is saved as it goes, so a /reload (or logging
+-- back in soon after) carries on with it: the zone, the kind, where each
+-- stop is and which one is next, for this character.
+local RESUME_SECONDS = 30 * 60
+
+local function CharacterKey()
+    local ok, guid = pcall(UnitGUID, "player")
+    return ok and ns.IsUsable(guid) and guid or nil
+end
+
+local function SaveRoute()
+    if not route then
+        ns.db.activeRoute = nil
+        return
+    end
+    local stops = {}
+    for i, node in ipairs(route) do stops[i] = { node.x, node.y } end
+    ns.db.activeRoute = { map = routeMap, kind = routeKind, index = routeIndex, stops = stops,
+        character = CharacterKey(), saved = time() }
+end
+
 local function Advance(arrived)
     routeIndex = NextStop(routeIndex) or (routeIndex % #route + 1)
     if arrived and ns.db.sound then
         pcall(PlaySound, ARRIVE_SOUND, "SFX")
     end
     ShowTarget()
+    SaveRoute()
 end
 
 -- Moves the trip on to the given step, or ends it after the last one.
@@ -353,21 +375,56 @@ function ns.RefreshRoutePanel(place)
     nav:SetShown((route ~= nil and not ns.db.navHidden) and true or false)
 end
 
--- kind: what the route follows ("ore", "herb", ...).
-function ns.StartRoute(mapID, nodes, kind)
+-- kind: what the route follows ("ore", "herb", ...). startIndex: the stop
+-- to begin at (a resumed route); otherwise the first one not fresh.
+function ns.StartRoute(mapID, nodes, kind, startIndex)
     routeMap, route, routeIndex = mapID, nodes, 1
     routeKind = kind or (nodes[1] and ns.NodeProfession(nodes[1])) or nil
-    if ns.IsFresh(route[1]) then
+    if startIndex then
+        routeIndex = math.max(1, math.min(startIndex, #nodes))
+    elseif ns.IsFresh(route[1]) then
         routeIndex = NextStop(1) or 1
     end
     PlanTravel()
     ShowTarget()
     driver:Show()
     ns.RefreshRoutePanel()
+    SaveRoute()
+end
+
+-- After a /reload, or logging back in within half an hour on the same
+-- character: the saved route carries on at the stop it had reached. Stops
+-- forgotten since are left out. Returns whether a route was resumed.
+function ns.ResumeRoute()
+    local saved = ns.db.activeRoute
+    if type(saved) ~= "table" or route then return false end
+    local fresh = type(saved.saved) == "number" and time() - saved.saved < RESUME_SECONDS
+    if not fresh or not saved.character or saved.character ~= CharacterKey() then
+        ns.db.activeRoute = nil
+        return false
+    end
+    local nodes, index = {}, nil
+    for i, stop in ipairs(saved.stops or {}) do
+        for _, node in ipairs(ns.db.nodes[saved.map] or {}) do
+            if math.abs(node.x - stop[1]) < 1e-6 and math.abs(node.y - stop[2]) < 1e-6 then
+                nodes[#nodes + 1] = node
+                if i <= (saved.index or 1) then index = #nodes end
+                break
+            end
+        end
+    end
+    if #nodes == 0 then
+        ns.db.activeRoute = nil
+        return false
+    end
+    ns.StartRoute(saved.map, nodes, saved.kind, index or 1)
+    ns.Print(("Carrying on your route in %s: stop %d of %d."):format(ns.MapName(saved.map), routeIndex, #route))
+    return true
 end
 
 function ns.StopRoute()
     routeMap, route, routeIndex, routeKind = nil, nil, nil, nil
+    if ns.db then ns.db.activeRoute = nil end
     travel, travelIndex = nil, nil
     ClearBeacon()
     driver:Hide()
@@ -407,4 +464,5 @@ ns.onLogin[#ns.onLogin + 1] = function()
     ns.RestorePosition(nav, "navPosition", NAV_POINT, NAV_X, NAV_Y)
     ns.RegisterFit(nav, NAV_WIDTH, NAV_HEIGHT)
     ns.OnPositionsReset(function() ns.RefreshRoutePanel(true) end)
+    pcall(ns.ResumeRoute)
 end

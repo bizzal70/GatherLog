@@ -1337,3 +1337,62 @@ do
     UNITS.target = nil
 end
 
+-- 0.25.0: a route carries on across a /reload.
+do
+    local realTime = time
+    local clock = 2000000000
+    time = function() return clock end
+    PLAYER_GUID = "Player-1-0001"
+    ns.db.nodes[77] = {
+        { x = 0.1, y = 0.1, count = 3, first = 0, last = 0, names = { ["Copper Vein"] = 3 } },
+        { x = 0.2, y = 0.2, count = 2, first = 0, last = 0, names = { ["Copper Vein"] = 2 } },
+        { x = 0.3, y = 0.3, count = 1, first = 0, last = 0, names = { ["Tin Vein"] = 1 } },
+    }
+    local stops = { ns.db.nodes[77][1], ns.db.nodes[77][2], ns.db.nodes[77][3] }
+    ns.StartRoute(77, stops, "ore", 1)
+    ns.SkipNode()
+    local _, _, index = ns.GetRoute()
+    check(index == 2 and ns.db.activeRoute and ns.db.activeRoute.index == 2, "the route in progress is saved as it goes")
+
+    -- The /reload: a new copy of the addon with the same saved records.
+    local saved = ns.db  -- (an earlier test swapped GatherLogDB)
+    for _, f in ipairs(Frames()) do f.__events = {} end
+    local reloaded = LoadAddon(ADDON_DIR, "GatherLog")
+    GatherLogDB = saved
+    local before = #PRINTED
+    Fire("ADDON_LOADED", "GatherLog"); Fire("PLAYER_LOGIN")
+    local map, route, at, kind = reloaded.GetRoute()
+    check(map == 77 and route and #route == 3 and at == 2 and kind == "ore", "after a /reload the route carries on at the same stop")
+    local said = table.concat(PRINTED, " | ", before + 1)
+    check(said:find("Carrying on your route", 1, true) and said:find("stop 2 of 3", 1, true), "and says so: " .. said)
+
+    -- A stop forgotten meanwhile is left out; a stale or other character's route isn't resumed.
+    reloaded.StopRoute()
+    check(reloaded.db.activeRoute == nil, "stopping the route forgets it")
+    reloaded.StartRoute(77, { reloaded.db.nodes[77][1], reloaded.db.nodes[77][2], reloaded.db.nodes[77][3] }, "ore", 3)
+    table.remove(reloaded.db.nodes[77], 2)
+    reloaded.StopRoute = reloaded.StopRoute
+    local state = reloaded.db.activeRoute
+    local function Reload()
+        for _, f in ipairs(Frames()) do f.__events = {} end
+        local again = LoadAddon(ADDON_DIR, "GatherLog")
+        GatherLogDB = saved
+        saved.activeRoute = state
+        Fire("ADDON_LOADED", "GatherLog"); Fire("PLAYER_LOGIN")
+        return again
+    end
+    local again = Reload()
+    local _, route2, at2 = again.GetRoute()
+    check(route2 and #route2 == 2 and at2 == 2, "a stop forgotten since is left out")
+    again.StopRoute()
+    clock = clock + 3600
+    state.saved = clock - 3600
+    again = Reload()
+    check(again.GetRoute() == nil and saved.activeRoute == nil, "a route saved over half an hour ago isn't resumed")
+    state.saved = clock
+    PLAYER_GUID = "Player-1-0002"
+    again = Reload()
+    check(again.GetRoute() == nil, "nor one from another character")
+    time = realTime
+end
+

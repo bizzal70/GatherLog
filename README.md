@@ -35,6 +35,8 @@ A route follows one kind of thing at a time: ore, or herbs, or chests, never a m
 
 To follow another kind, name it: `/glog route herbs`, `/glog route ore`, `/glog route fish`, `/glog route skins`, `/glog route chests` or `/glog route rares`. In the window, pick its tab. A number after it keeps only places gathered at least that often: `/glog route herbs 2`.
 
+A route carries on after a `/reload`, or when you log back in on the same character within half an hour, at the stop you had reached.
+
 ## The route panel
 
 While a route runs, a panel shows an arrow to the next stop, how far it is, and big **Skip** and **Stop** buttons. Drag it wherever you like; it remembers. `/glog panel` hides it (the route keeps running on the maps) or shows it again, `/glog panel lock` stops it being dragged by accident, and `/glog panel reset` puts it back. The same switches are in the options.

@@ -74,6 +74,10 @@ Everything below, unless marked verified, comes from community sources during th
 - https://github.com/Thunderz96/forever-addon-kit (MIT; captured API baseline in `data/forever_api.json`)
 - World sightings (0.18.0): tooltip hovers and the interact highlight (`PLAYER_SOFT_INTERACT_CHANGED`, name from `UnitName("softinteract")` when `UnitGUID` starts with `GameObject`) both go through `Sight` in `Collector.lua`, filtered by `ns.NotedRecently` at the player's position. A skill error falls back to the highlighted object when no tooltip is up. The interact highlight is unverified in game; `/glog debug` prints `interact highlight: ...` when it fires.
 
+## 0.25.0 route across /reload (2026-11-28)
+
+- `Navigator.lua`: `SaveRoute()` (after StartRoute and every Advance, so also skips and gathers) writes `db.activeRoute = { map, kind, index, stops = { {x, y} }, character = UnitGUID("player"), saved = time() }`; StopRoute clears it. `ns.ResumeRoute()` runs from the Navigator's onLogin: same character and saved under 30 minutes ago, stops matched to `db.nodes[map]` by exact x/y (forgotten ones dropped), `ns.StartRoute(map, nodes, kind, startIndex)` then a chat line. Travel steps are planned afresh.
+
 ## 0.24.0 find banner (2026-11-28)
 
 - `FindBanner.lua`: `ns.ShowFind(msg)` shows `GatherLogFindBanner` (360x26, TOP 0 -220 or `db.findBannerPosition`, draggable, cleared by `/glog reset`), replacing the text; OnUpdate fades it after 4 s over 1 s, held while hovered. `ns.Chatter`: quiet -> nothing; `db.findBanner` (default on) -> banner; else chat. `/glog banner` toggles; options checkbox "Show finds in a banner, not in chat".

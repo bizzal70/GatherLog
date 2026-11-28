@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.25.0
+
+- **A route now carries on after a /reload,** or when you log back in on the same character within half an hour: same zone, same kind, at the stop you had reached, and chat says so ("Carrying on your route in Elwynn Forest: stop 4 of 12"). Stops you forgot in the meantime are left out. Stopping the route forgets it.
+
 ## 0.24.0
 
 - **New: finds in a banner instead of chat.** "New node: Copper Vein in Elwynn Forest", "Peacebloom, visit 3" and the like now show in a small banner near the top of the screen, which fades after a few seconds (a new find replaces the one showing), so your chat stays clear. Drag the banner to move it; it remembers where. Hover it to keep it showing.
