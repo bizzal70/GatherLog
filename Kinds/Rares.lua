@@ -60,6 +60,12 @@ end
 
 local function OnUnitSeen(unit)
     local name, class = RareUnit(unit)
+    if name and ns.RareSpotted and not Fact(UnitIsDead(unit)) then
+        -- Announced before it's recorded, so "last seen" means before now.
+        local mapID = ns.GetPlayerPosition()
+        local level = Fact(UnitLevel(unit))
+        pcall(ns.RareSpotted, name, mapID, nil, nil, level and level > 0 and level or nil, class == "rareelite")
+    end
     if name then
         Describe(ns.RecordNode(name, "seen", true, "rare"), unit, class)
     end
@@ -98,6 +104,7 @@ local function ScanVignettes()
                 local x, y = position:GetXY()
                 if ns.IsUsable(x) and ns.IsUsable(y) then
                     seenVignettes[guid] = true
+                    if profession == "rare" and ns.RareSpotted then pcall(ns.RareSpotted, name, mapID, x, y) end
                     ns.RecordNode(name, "seen", false, profession, { x = x, y = y })
                 end
             end

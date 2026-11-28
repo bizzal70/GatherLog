@@ -288,6 +288,14 @@ local function CreatePanel(window, topOffset)
     local routeNote = UI.Label(panel, "GameFontDisableSmall")
     routeNote:SetPoint("TOPLEFT", left, y - 4)
     routeNote:SetText("Stops on the route you are following are always shown.\nEvery character still records every node it sees.")
+    y = y - 44
+    local rareHeading = UI.Heading(panel, "RARE ALERT")
+    rareHeading:SetPoint("TOPLEFT", left, y)
+    y = y - 22
+    Place(CreateCheckbox(panel, "A banner when a rare turns up",
+        function() return ns.db.rareAlert end, function(v) ns.db.rareAlert = v end), left)
+    Place(CreateCheckbox(panel, "With a sound",
+        function() return ns.db.rareSound end, function(v) ns.db.rareSound = v end), left)
 
     local versionNote = UI.Label(panel, "GameFontDisableSmall")
     versionNote:SetPoint("BOTTOMLEFT", left, 14)

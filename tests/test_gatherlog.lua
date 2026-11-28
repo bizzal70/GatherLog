@@ -791,7 +791,7 @@ for _, f in ipairs(Frames()) do
         f.__scripts.OnClick(f, "LeftButton"); f.__scripts.OnClick(f, "LeftButton"); toggles = toggles + 1
     end
 end
-check(toggles == 15, "every options checkbox toggles and toggles back (" .. toggles .. ")")
+check(toggles == 17, "every options checkbox toggles and toggles back (" .. toggles .. ")")
 check(ns.db.showPins and ns.db.showMinimapPins and ns.db.beacon and ns.db.sound and ns.db.minimapDetect and ns.db.showKinds.rare
     and not ns.db.quiet and not ns.db.navHidden and not ns.db.navLocked, "options are back where they started")
 -- every button on the page and in the export dialog
@@ -1281,3 +1281,44 @@ do
     check(fresh.GetWindowProfession() == "herb", "the window opens on the character's own profession")
     SKILLS = {}
 end
+
+-- 0.23.0: the rare alert.
+do
+    PLAYER.map, PLAYER.x, PLAYER.y = 1, 0.5, 0.5
+    local mapID = 1
+    local first, second, third = ns.RareAlertLines("Mother Fang", mapID, 0.5, 0.4, 10, true)
+    check(first == "Rare: Mother Fang (level 10, elite)" and second:find("yards north$") and third == "The first time GatherLog has seen it.",
+        "the banner names a new rare, how far and which way: " .. first .. " / " .. second .. " / " .. third)
+    check(ns.WayTo(mapID, 0.6, 0.6):find("south%-east$") and ns.WayTo(mapID, 0.5, 0.5) == "right here", "directions follow the compass")
+    ns.db.nodes[mapID] = ns.db.nodes[mapID] or {}
+    table.insert(ns.db.nodes[mapID], { x = 0.5, y = 0.4, kind = "rare", names = { ["Mother Fang"] = 3 },
+        lastSeen = time() - 2 * 86400, count = 2, first = 0, last = time() - 2 * 86400 })
+    local _, _, again = ns.RareAlertLines("Mother Fang", mapID, 0.5, 0.4)
+    check(again == "Last seen 2 days ago, killed 2 times.", "and what GatherLog knew from before: " .. again)
+
+    local sounds = SOUNDS
+    ns.db.rareAlert, ns.db.rareSound = true, true
+    check(ns.RareSpotted("Mother Fang", mapID, 0.5, 0.4) and GatherLogRareBanner:IsShown() and SOUNDS == sounds + 1,
+        "a rare turning up shows the banner with a sound")
+    check(GatherLogRareBanner.first:GetText():find("Mother Fang", 1, true), "naming it")
+    check(not ns.RareSpotted("Mother Fang", mapID, 0.5, 0.4), "the same rare isn't announced again within minutes")
+    GatherLogRareBanner.__scripts.OnClick(GatherLogRareBanner)
+    check(not GatherLogRareBanner:IsShown() and WAYPOINT ~= nil, "clicking the banner puts a map pin on it")
+    WAYPOINT = nil
+    ns.db.rareSound = false
+    sounds = SOUNDS
+    check(ns.RareSpotted("Snarlmane", mapID) and SOUNDS == sounds and GatherLogRareBanner.second:GetText() == "nearby",
+        "the sound can be turned off; a rare seen by its nameplate is just nearby")
+    ns.db.rareAlert = false
+    check(not ns.RareSpotted("Gruff Swiftbite", mapID), "and the alert can be turned off")
+    ns.db.rareAlert, ns.db.rareSound = true, true
+    -- A dead rare isn't announced.
+    UNITS.target = { name = "Fedfennel", class = "rare", level = 12, dead = true }
+    Fire("PLAYER_TARGET_CHANGED")
+    check(not GatherLogRareBanner.first:GetText():find("Fedfennel", 1, true), "a dead rare isn't announced")
+    UNITS.target = { name = "Fedfennel", class = "rare", level = 12 }
+    Fire("PLAYER_TARGET_CHANGED")
+    check(GatherLogRareBanner.first:GetText():find("Fedfennel", 1, true), "a living one targeted is")
+    UNITS.target = nil
+end
+

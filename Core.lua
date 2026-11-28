@@ -85,6 +85,8 @@ local defaults = {
     sound = true,
     minimapAngle = 3.6,
     quiet = false,      -- no chat line for every node gathered or found
+    rareAlert = true,   -- a banner when a living rare turns up (RareAlert.lua)
+    rareSound = true,   -- and a sound with it
     navHidden = false,  -- the route panel is hidden; the route still runs
     navLocked = false,  -- the route panel cannot be dragged
 }
@@ -802,6 +804,7 @@ local function PrintHelp()
     ns.Print("/glog add [name] - record an ore node where you stand (/glog add herb, fish, skin, chest or rare [name] for the others)")
     ns.Print("/glog forget - forget the nearest record of the kind you are routing (type it twice)")
     ns.Print("/glog undo - bring back the record you forgot last")
+    ns.Print("/glog rares - the banner when a rare turns up, on or off (/glog rares sound for its sound)")
     ns.Print("/glog debug - facts for a bug report, and turn on messages about casts and tooltips")
     ns.Print("Found a problem? Report it at github.com/bizzal70/GatherLog/issues")
 end
@@ -843,6 +846,16 @@ SlashCmdList.GATHERLOG = function(msg)
             or "Chat lines for each node gathered or found are back.")
     elseif command == "undo" then
         ns.UndoForget()
+    elseif command == "rares" or command == "rare" then
+        local sub = (rest or ""):lower()
+        if sub == "sound" then
+            ns.db.rareSound = not ns.db.rareSound
+            ns.Print(ns.db.rareSound and "The rare alert plays a sound." or "The rare alert is silent.")
+        else
+            ns.db.rareAlert = not ns.db.rareAlert
+            ns.Print(ns.db.rareAlert and "A banner announces rares as they turn up. /glog rares sound turns its sound off or on."
+                or "No banner for rares. Type /glog rares to have it back.")
+        end
     elseif command == "stats" then
         PrintStats()
     elseif command == "version" then

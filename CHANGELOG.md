@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.23.0
+
+- **New: the rare alert.** When a living rare creature turns up (its marker on the minimap, its nameplate, or you mouse over or target it), a banner at the top of the screen names it with its level, says how far away and which way it is when the game gives its position, and what GatherLog knows from before ("Last seen 2 days ago, killed 2 times", or that it's the first time), with a sound. Click the banner for a map pin on the rare. Each rare is announced once every few minutes, and dead ones never.
+- Settings under RARE ALERT in GatherLog's options (the banner, and its sound), or `/glog rares` and `/glog rares sound`. The quiet switch doesn't silence it.
+
 ## 0.22.0
 
 - **A route follows one kind at a time.** `/glog route` used to mix ore, herbs, skinning spots, chests and rares into one route. Now it follows your own gathering profession's kind (ore for a miner, herbs for a herbalist), or the tab showing in the window if it is open. Name another kind to follow that instead: `/glog route herbs`, `/glog route ore`, `/glog route chests` (also `fish`, `skins`, `rares`). In the window, the tab you pick is the kind the route follows.
