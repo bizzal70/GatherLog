@@ -86,6 +86,7 @@ local defaults = {
     minimapAngle = 3.6,
     quiet = false,      -- no chat line for every node gathered or found
     rareAlert = true,   -- a banner when a living rare turns up (RareAlert.lua)
+    findBanner = true,  -- everyday finds in a small banner, not in chat (FindBanner.lua)
     rareSound = true,   -- and a sound with it
     navHidden = false,  -- the route panel is hidden; the route still runs
     navLocked = false,  -- the route panel cannot be dragged
@@ -95,11 +96,16 @@ function ns.Print(msg)
     print("|cffd9a066GatherLog|r: " .. tostring(msg))
 end
 
--- Chat lines about everyday finds ("New node: ...", "Copper Vein, visit 3").
--- The quiet switch silences these; errors, answers to commands and debug
--- output go through ns.Print and always show.
+-- Lines about everyday finds ("New node: ...", "Copper Vein, visit 3"):
+-- in a small banner (FindBanner.lua) or in chat. The quiet switch silences
+-- them; errors, answers to commands and debug output go through ns.Print
+-- and always show in chat.
 function ns.Chatter(msg)
     if ns.db and ns.db.quiet then return end
+    if ns.db and ns.db.findBanner and ns.ShowFind then
+        ns.ShowFind(msg)
+        return
+    end
     ns.Print(msg)
 end
 
@@ -162,7 +168,7 @@ end
 local resetListeners = {}
 function ns.OnPositionsReset(listener) resetListeners[#resetListeners + 1] = listener end
 function ns.ResetPositions()
-    ns.db.windowPosition, ns.db.navPosition, ns.db.dialogPosition = nil, nil, nil
+    ns.db.windowPosition, ns.db.navPosition, ns.db.dialogPosition, ns.db.findBannerPosition = nil, nil, nil, nil
     for _, listener in ipairs(resetListeners) do pcall(listener) end
     ns.Print("Every GatherLog window is back in its starting place.")
 end
@@ -804,6 +810,7 @@ local function PrintHelp()
     ns.Print("/glog add [name] - record an ore node where you stand (/glog add herb, fish, skin, chest or rare [name] for the others)")
     ns.Print("/glog forget - forget the nearest record of the kind you are routing (type it twice)")
     ns.Print("/glog undo - bring back the record you forgot last")
+    ns.Print("/glog banner - finds in a small banner, or in chat")
     ns.Print("/glog rares - the banner when a rare turns up, on or off (/glog rares sound for its sound)")
     ns.Print("/glog debug - facts for a bug report, and turn on messages about casts and tooltips")
     ns.Print("Found a problem? Report it at github.com/bizzal70/GatherLog/issues")
@@ -846,6 +853,10 @@ SlashCmdList.GATHERLOG = function(msg)
             or "Chat lines for each node gathered or found are back.")
     elseif command == "undo" then
         ns.UndoForget()
+    elseif command == "banner" then
+        ns.db.findBanner = not ns.db.findBanner
+        ns.Print(ns.db.findBanner and "Finds show in a small banner near the top of the screen. Drag it to move it."
+            or "Finds show in chat again.")
     elseif command == "rares" or command == "rare" then
         local sub = (rest or ""):lower()
         if sub == "sound" then

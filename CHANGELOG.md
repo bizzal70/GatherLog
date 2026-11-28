@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.24.0
+
+- **New: finds in a banner instead of chat.** "New node: Copper Vein in Elwynn Forest", "Peacebloom, visit 3" and the like now show in a small banner near the top of the screen, which fades after a few seconds (a new find replaces the one showing), so your chat stays clear. Drag the banner to move it; it remembers where. Hover it to keep it showing.
+- Prefer chat? Untick "Show finds in a banner, not in chat" in the options, or type `/glog banner`. The quiet switch still silences finds altogether; errors and answers to commands always show in chat.
+
 ## 0.23.0
 
 - **New: the rare alert.** When a living rare creature turns up (its marker on the minimap, its nameplate, or you mouse over or target it), a banner at the top of the screen names it with its level, says how far away and which way it is when the game gives its position, and what GatherLog knows from before ("Last seen 2 days ago, killed 2 times", or that it's the first time), with a sound. Click the banner for a map pin on the rare. Each rare is announced once every few minutes, and dead ones never.

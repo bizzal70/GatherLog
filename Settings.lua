@@ -310,7 +310,9 @@ local function CreatePanel(window, topOffset)
         function() return ns.db.sound end, function(v) ns.db.sound = v end), right)
     Place(CreateCheckbox(panel, "Record nodes pointed at on the minimap",
         function() return ns.db.minimapDetect end, function(v) ns.db.minimapDetect = v end), right)
-    Place(CreateCheckbox(panel, "Quiet: no chat line for every find",
+    Place(CreateCheckbox(panel, "Show finds in a banner, not in chat",
+        function() return ns.db.findBanner end, function(v) ns.db.findBanner = v end), right)
+    Place(CreateCheckbox(panel, "Quiet: nothing said for every find",
         function() return ns.db.quiet end, function(v) ns.db.quiet = v end), right)
     Place(CreateCheckbox(panel, "Show the route panel",
         function() return not ns.db.navHidden end, function(v) ns.db.navHidden = not v end), right)

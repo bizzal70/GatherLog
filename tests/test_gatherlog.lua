@@ -791,7 +791,7 @@ for _, f in ipairs(Frames()) do
         f.__scripts.OnClick(f, "LeftButton"); f.__scripts.OnClick(f, "LeftButton"); toggles = toggles + 1
     end
 end
-check(toggles == 17, "every options checkbox toggles and toggles back (" .. toggles .. ")")
+check(toggles == 18, "every options checkbox toggles and toggles back (" .. toggles .. ")")
 check(ns.db.showPins and ns.db.showMinimapPins and ns.db.beacon and ns.db.sound and ns.db.minimapDetect and ns.db.showKinds.rare
     and not ns.db.quiet and not ns.db.navHidden and not ns.db.navLocked, "options are back where they started")
 -- every button on the page and in the export dialog
@@ -987,6 +987,21 @@ end
 ns.db.skipRecentMinutes = 0
 closeWindow()
 SlashCmdList.GATHERLOG("stop")
+
+-- Finds in a banner (the default since 0.24.0), or in chat.
+do
+    ON_TAXI = true; P.map, P.x, P.y = 61, 0.5, 0.5; tick(); ON_TAXI = false
+    check(ns.db.findBanner, "finds go to the banner by default")
+    local before = #PRINTED
+    SlashCmdList.GATHERLOG("add Silverleaf")
+    check(#PRINTED == before and GatherLogFindBanner and GatherLogFindBanner:IsShown()
+        and GatherLogFindBanner.text:GetText():find("Silverleaf", 1, true), "a find shows in the banner, not in chat")
+    GatherLogFindBanner.__scripts.OnUpdate(GatherLogFindBanner, 6)
+    check(not GatherLogFindBanner:IsShown(), "and fades after a few seconds")
+    SlashCmdList.GATHERLOG("banner")
+    check(not ns.db.findBanner, "/glog banner puts finds back in chat")
+    ns.db.nodes[61] = nil
+end
 
 -- The quiet switch: finds are still recorded, but say nothing in chat.
 do

@@ -43,6 +43,10 @@ The ranking weighs how many nodes a zone has and how often they have been there,
 
 GatherLog starts empty. It has no built-in database; everything it knows, it learned from your own play.
 
+## Finds
+
+Each node you gather or find ("New node: Copper Vein in Elwynn Forest", "Peacebloom, visit 3") shows in a small banner near the top of the screen that fades after a few seconds, so chat stays clear. Drag the banner to move it. Untick "Show finds in a banner, not in chat" in the options (or `/glog banner`) to have them in chat instead; the quiet switch (`/glog quiet`) silences them altogether.
+
 ## Rare alert
 
 When a living rare creature turns up (its marker on the minimap, its nameplate, or you mouse over or target it), a banner at the top of the screen names it, says how far away and which way it is when the game gives its position, and what GatherLog knows from before: when it was last seen and how often it was killed. A sound plays with it. Click the banner for a map pin on the rare. Each rare is announced once every few minutes. Turn the banner or its sound off under RARE ALERT in the options, or with `/glog rares` and `/glog rares sound`.
@@ -64,6 +68,7 @@ The **Options** button in the window, or these commands:
 | `/glog panel` | Hide or show the route panel; `/glog panel lock` and `/glog panel reset` lock it or put it back |
 | `/glog reset` | Put every GatherLog window back in its starting place |
 | `/glog quiet` | No chat line for every node you gather or find (errors still show), or have them back |
+| `/glog banner` | Finds in a small banner (the default), or in chat |
 | `/glog rares` | The banner when a rare turns up on or off (`/glog rares sound` for its sound) |
 | `/glog show ore` (or `herb`, `fish`, `skin`, `chest`, `rare`) | Show or hide one kind of pin |
 | `/glog mine` | Show pins only for this character's professions (the default; chests and rares always show), or for everything |

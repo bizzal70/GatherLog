@@ -74,6 +74,10 @@ Everything below, unless marked verified, comes from community sources during th
 - https://github.com/Thunderz96/forever-addon-kit (MIT; captured API baseline in `data/forever_api.json`)
 - World sightings (0.18.0): tooltip hovers and the interact highlight (`PLAYER_SOFT_INTERACT_CHANGED`, name from `UnitName("softinteract")` when `UnitGUID` starts with `GameObject`) both go through `Sight` in `Collector.lua`, filtered by `ns.NotedRecently` at the player's position. A skill error falls back to the highlighted object when no tooltip is up. The interact highlight is unverified in game; `/glog debug` prints `interact highlight: ...` when it fires.
 
+## 0.24.0 find banner (2026-11-28)
+
+- `FindBanner.lua`: `ns.ShowFind(msg)` shows `GatherLogFindBanner` (360x26, TOP 0 -220 or `db.findBannerPosition`, draggable, cleared by `/glog reset`), replacing the text; OnUpdate fades it after 4 s over 1 s, held while hovered. `ns.Chatter`: quiet -> nothing; `db.findBanner` (default on) -> banner; else chat. `/glog banner` toggles; options checkbox "Show finds in a banner, not in chat".
+
 ## 0.23.0 rare alert (2026-11-28)
 
 - `RareAlert.lua` (after `Kinds\Rares.lua` in the TOC): `ns.RareSpotted(name, mapID, x, y, level, elite)` is called by Rares.lua before recording: from `OnUnitSeen` for living units (not `UnitIsDead`; position unknown, so "nearby") and from `ScanVignettes` for "kill" vignettes (exact x, y). Once per name per 5 minutes (session memory). Banner `GatherLogRareBanner` (top centre, 10 s): name, level, elite; `ns.WayTo` yards and 8-point compass from `ns.GetPlayerPosition`/`ns.GetMapSize`; `ns.RareHistory` = the record with that name on the map (lastSeen or last, count = kills). Sound SOUNDKIT.RAID_WARNING on Master. Click: `C_Map.SetUserWaypoint` + super-track, unless a route is running. Settings `rareAlert`, `rareSound` (default on), `/glog rares [sound]`, options column under RARE ALERT. Unverified in game: whether Forever shows vignettes for its rares.
