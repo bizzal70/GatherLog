@@ -24,6 +24,9 @@ local _, ns = ...
 --                    names share no word (herbs); matched as whole words,
 --                    so "Wilted Peacebloom" fits "Peacebloom"; any
 --                    capitals; English only; optional
+--   nameItemIDs      original-game items named like the nodes (herbs);
+--                    their names in the client's own language are added
+--                    to names at login, so other languages work; optional
 -- and, optionally, three functions for kinds that do not fit the pattern:
 --   ResolveTarget(self, targetName)  the name to record for a cast, or nil
 --                                    to ignore the cast
@@ -71,6 +74,8 @@ end
 -- versions such as "Wilted Peacebloom" and "Stunted Silverleaf", which
 -- contain the classic name). Names ignore case.
 local namePatterns = {}   -- gatherer -> list of lowercased, escaped names
+local localNames = {}     -- gatherer -> the same, for names in the client's language
+local HasLocalWord
 function ns.NameFits(gatherer, name)
     if type(name) ~= "string" then return false end
     for _, word in ipairs(gatherer.nameWords or {}) do
@@ -90,7 +95,68 @@ function ns.NameFits(gatherer, name)
             if ns.HasWord(lowered, pattern) then return true end
         end
     end
+    local localized = localNames[gatherer]
+    if localized then
+        local lowered = name:lower()
+        for _, pattern in ipairs(localized) do
+            if HasLocalWord(lowered, pattern) then return true end
+        end
+    end
     return false
+end
+
+-- Names in the client's own language, from item IDs (nameItemIDs). Kept
+-- apart from the English names, which are never replaced. Their words can
+-- start or end with a letter outside plain ASCII ("Eglantine" with an
+-- accent), which Lua's %a does not count as a letter, so every byte above
+-- 127 counts as part of a word here.
+local LETTER = "%a" .. string.char(128) .. "-" .. string.char(255)
+function HasLocalWord(name, pattern)
+    return name:find("%f[" .. LETTER .. "]" .. pattern .. "%f[^" .. LETTER .. "]") ~= nil
+end
+
+local function AddLocalName(gatherer, name)
+    if type(name) ~= "string" or name == "" then return end
+    local lowered = name:lower()
+    -- On an English client the item names are the English names: nothing
+    -- is added, and matching stays exactly as before.
+    for _, known in ipairs(gatherer.names or {}) do
+        if known:lower() == lowered then return end
+    end
+    local list = localNames[gatherer]
+    if not list then
+        list = {}
+        localNames[gatherer] = list
+    end
+    local pattern = lowered:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+    for _, existing in ipairs(list) do
+        if existing == pattern then return end
+    end
+    list[#list + 1] = pattern
+end
+
+local pendingItems = {}   -- item ID -> gatherer, for names not cached yet
+
+local function ItemName(itemID)
+    if not (C_Item and C_Item.GetItemNameByID) then return end
+    local ok, name = pcall(C_Item.GetItemNameByID, itemID)
+    if ok and ns.IsUsable(name) and name ~= "" then return name end
+end
+
+-- Adds each kind's localized node names from its item IDs; names the
+-- client has not cached yet are requested and added when they arrive.
+local function AddItemNames()
+    for _, gatherer in ipairs(order) do
+        for _, itemID in ipairs(gatherer.nameItemIDs or {}) do
+            local name = ItemName(itemID)
+            if name then
+                AddLocalName(gatherer, name)
+            elseif C_Item and C_Item.RequestLoadItemDataByID then
+                pendingItems[itemID] = gatherer
+                pcall(C_Item.RequestLoadItemDataByID, itemID)
+            end
+        end
+    end
 end
 
 -- Sightings come in many times a second while the cursor rests on a node,
@@ -311,6 +377,64 @@ function handlers.UI_ERROR_MESSAGE(_, message)
 end
 
 ---------------------------------------------------------------------------
+-- Other languages
+---------------------------------------------------------------------------
+
+-- Adds the names of this character's professions, and of each kind's
+-- skill, in the client's own language ("Kraeuterkunde" on a German client),
+-- so a node's tooltip or a skill error naming the profession is recognised.
+-- Only kinds that already have professionWords get them; the English words
+-- stay, so on an English client nothing changes.
+local function GathererForSkillLine(skillLine)
+    if not ns.IsUsable(skillLine) then return end
+    for _, gatherer in ipairs(order) do
+        if gatherer.professionWords and gatherer.skill and gatherer.skill.line == skillLine then
+            return gatherer
+        end
+    end
+end
+
+local function AddProfessionNames()
+    if GetProfessions and GetProfessionInfo then
+        local ok, a, b, c, d, e = pcall(GetProfessions)
+        if ok then
+            local indices = { a, b, c, d, e }
+            for slot = 1, 5 do
+                local index = indices[slot]
+                if index then
+                    local got, name, _, _, _, _, _, skillLine = pcall(GetProfessionInfo, index)
+                    local gatherer = got and GathererForSkillLine(skillLine)
+                    if gatherer and ns.IsUsable(name) and name ~= "" then
+                        AddProfessionWord(name, gatherer)
+                    end
+                end
+            end
+        end
+    end
+    -- Also works for a profession this character does not have, where the
+    -- client offers it.
+    if C_TradeSkillUI and C_TradeSkillUI.GetTradeSkillDisplayName then
+        for _, gatherer in ipairs(order) do
+            if gatherer.professionWords and gatherer.skill and gatherer.skill.line then
+                local got, name = pcall(C_TradeSkillUI.GetTradeSkillDisplayName, gatherer.skill.line)
+                if got and ns.IsUsable(name) and name ~= "" then
+                    AddProfessionWord(name, gatherer)
+                end
+            end
+        end
+    end
+end
+
+handlers.SKILL_LINES_CHANGED = AddProfessionNames
+
+function handlers.GET_ITEM_INFO_RECEIVED(itemID)
+    local gatherer = itemID and pendingItems[itemID]
+    if not gatherer then return end
+    pendingItems[itemID] = nil
+    AddLocalName(gatherer, ItemName(itemID))
+end
+
+---------------------------------------------------------------------------
 
 handlers.PLAYER_SOFT_INTERACT_CHANGED = OnSoftInteract
 
@@ -327,6 +451,8 @@ for _, event in ipairs({ "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_FAILED_QUIET",
 end
 pcall(frame.RegisterEvent, frame, "UI_ERROR_MESSAGE")
 pcall(frame.RegisterEvent, frame, "PLAYER_SOFT_INTERACT_CHANGED")
+pcall(frame.RegisterEvent, frame, "SKILL_LINES_CHANGED")
+pcall(frame.RegisterEvent, frame, "GET_ITEM_INFO_RECEIVED")
 
 ns.onLogin[#ns.onLogin + 1] = function()
     -- Add each cast's name in the client's own language.
@@ -341,6 +467,9 @@ ns.onLogin[#ns.onLogin + 1] = function()
             end
         end
     end
+    -- And the professions' and herbs' own names in that language.
+    AddProfessionNames()
+    AddItemNames()
 
     if TooltipDataProcessor and Enum.TooltipDataType and Enum.TooltipDataType.Object then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Object, OnTooltip)

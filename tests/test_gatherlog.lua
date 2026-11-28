@@ -1412,3 +1412,54 @@ do
     check(#removed >= 1, "and stopping the route removes it")
     TomTom = nil
 end
+
+-- 0.26.1: other languages. A German client: the professions and herbs are
+-- also known by their German names, and the English ones still work.
+do
+    local saved = ns.db
+    local realInfo, realSkills = GetProfessionInfo, SKILLS
+    local cache = { [765] = "Silberblatt", [2450] = "Églantine" }
+    local requested = {}
+    C_Item = {
+        GetItemNameByID = function(id) return cache[id] end,
+        RequestLoadItemDataByID = function(id) requested[id] = true end,
+    }
+    local GERMAN = { [182] = "Kräuterkunde", [186] = "Bergbau", [393] = "Kürschnerei" }
+    GetProfessionInfo = function(line) return GERMAN[line], "icon", 1, 300, 0, 0, line end
+    SKILLS = { [182] = 1, [393] = 1 }
+    C_TradeSkillUI = { GetTradeSkillDisplayName = function(line) return GERMAN[line] end }
+
+    for _, f in ipairs(Frames()) do f.__events = {} end
+    local de = LoadAddon(ADDON_DIR, "GatherLog")
+    GatherLogDB = saved
+    Fire("ADDON_LOADED", "GatherLog"); Fire("PLAYER_LOGIN")
+
+    check(de.ClassifyNodeName("Silberblatt") == "herb" and de.ClassifyNodeName("Verkümmertes Silberblatt") == "herb", "a German herb name the client knows is recognised at login")
+    check(de.ClassifyNodeName("Églantine") == "herb", "and one starting with an accented letter")
+    check(de.ClassifyNodeName("Peacebloom") == "herb" and de.ClassifyNodeName("Wilted Peacebloom") == "herb", "the English herb names still work")
+    check(requested[2447] and de.ClassifyNodeName("Friedensblume") == nil, "a herb name not cached yet is asked for")
+    cache[2447] = "Friedensblume"
+    Fire("GET_ITEM_INFO_RECEIVED", 2447, true)
+    check(de.ClassifyNodeName("Welke Friedensblume") == "herb", "and recognised once it arrives")
+    check(de.ClassifyNodeName("Friedensblumentee") == nil, "German names are matched as whole words too")
+
+    P.map, P.x, P.y = 40, 0.5, 0.5
+    GameTooltip.__shown = true; GameTooltipTextLeft1.__text = "Golddorn"
+    GameTooltipTextLeft2.__shown = true; GameTooltipTextLeft2.__text = "Benötigt Kräuterkunde"
+    NOW = NOW + 100
+    Fire("UI_ERROR_MESSAGE", 50, "Benötigt Kräuterkunde")
+    local herbs = de.db.nodes[40]
+    check(herbs and #herbs == 1 and herbs[1].kind == "herb" and herbs[1].fails == 1, "a German Herbalism skill error counts as a failed attempt on the herb")
+    P.x = 0.8
+    GameTooltipTextLeft1.__text = "Zinnader"; GameTooltipTextLeft2.__text = "Benötigt Bergbau"
+    Fire("UI_ERROR_MESSAGE", 50, "Benötigt Bergbau")
+    check(#herbs == 2 and de.NodeProfession(herbs[2]) == "ore", "Mining's German name is known even without the profession, where the client offers it")
+    P.x = 0.2
+    GameTooltipTextLeft1.__text = "Wolf"; GameTooltipTextLeft2.__text = "Benötigt Kürschnerei"
+    Fire("UI_ERROR_MESSAGE", 50, "Benötigt Kürschnerei")
+    check(#herbs == 2, "Skinning, which never had profession words, is left as it was")
+    GameTooltip.__shown = false
+
+    GetProfessionInfo, SKILLS = realInfo, realSkills
+    C_Item, C_TradeSkillUI = nil, nil
+end

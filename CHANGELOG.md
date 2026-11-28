@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.26.1
+
+- **Better on game clients in other languages.** Herb tooltips and "skill too low" messages that name Herbalism or Mining in your language (such as "Kräuterkunde" on a German client) are now recognised, and herbs on the minimap are also recognised by their names in your language. The English names still work as before. See "Other languages" in the README for what stays English-only.
+
 ## 0.26.0
 
 - **TomTom:** with TomTom installed, the next stop on a route (and a rare's map pin) gets TomTom's arrow too, as many players expect, and it's removed when the route stops. Untick "TomTom's arrow too" in the options, or `/glog tomtom`.

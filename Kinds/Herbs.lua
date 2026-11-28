@@ -17,6 +17,19 @@ local HERBS = {
     "Black Lotus",
 }
 
+-- The same herbs' item IDs in the original game, in the same order. Their
+-- names in the client's own language are added at login (Collector.lua),
+-- so herbs on the minimap are recognised in other languages too. The IDs
+-- are unverified on Forever; the English names above always stay.
+local HERB_ITEMS = {
+    2447, 765, 2449, 785, 2450, 3820,
+    2453, 3355, 3369, 3356, 3357, 3818,
+    3821, 3358, 3819, 4625, 8831,
+    8836, 8838, 8839, 8845, 8846,
+    13464, 13463, 13465, 13466, 13467,
+    13468,
+}
+
 ns.RegisterKind({
     key = "herb",
     order = 2,
@@ -35,4 +48,5 @@ ns.RegisterKind({
     spellIDs = { 2366 },
     professionWords = { "Herbalism", "Herb Gathering" },
     names = HERBS,
+    nameItemIDs = HERB_ITEMS,
 })

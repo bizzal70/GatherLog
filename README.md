@@ -109,7 +109,7 @@ If one of these does not work for you, `/glog debug` prints the facts needed for
 
 ## Known limits
 
-- **English only.** Fishing pools, chests and ore blips on the minimap are recognised by English words in their names.
+- **Some things are English only.** Fishing pools, chests and ore blips on the minimap are recognised by English words in their names; see [Other languages](#other-languages).
 - **Routes are straight lines.** The addon knows where things are, not what is in the way.
 - **Minimap blips are not read automatically.** The game does not tell addons where its tracking blips are, so you have to point at one for it to be recorded. Herbs are recognised by name (the classic herbs are built in; a herb new to Forever is learned the first time you pick it).
 - **Combat.** The game restricts what addons may read during combat; a record that cannot be made is skipped.
@@ -124,6 +124,12 @@ Everything is saved on your own computer, in the game's saved-settings folder, a
 With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. GatherLog never uses A, X or Y.
 
 Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route** and **Hide or show all pins**. Put them on controller buttons or keys as you like.
+
+## Other languages
+
+GatherLog works on game clients in any language for mining, herb gathering and skinning: what you gather is recorded as usual.
+
+Fishing pools, treasure chests opened by hand, and ore dots on the minimap are recognised in English only. Herb dots on the minimap should be recognised in your language too (not yet checked in game), and any herb is learned once you pick it. For anything that is missed, `/glog add fish`, `/glog add chest` and the like record it by hand where you stand.
 
 ## More from this author
 

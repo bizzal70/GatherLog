@@ -74,6 +74,13 @@ Everything below, unless marked verified, comes from community sources during th
 - https://github.com/Thunderz96/forever-addon-kit (MIT; captured API baseline in `data/forever_api.json`)
 - World sightings (0.18.0): tooltip hovers and the interact highlight (`PLAYER_SOFT_INTERACT_CHANGED`, name from `UnitName("softinteract")` when `UnitGUID` starts with `GameObject`) both go through `Sight` in `Collector.lua`, filtered by `ns.NotedRecently` at the player's position. A skill error falls back to the highlighted object when no tooltip is up. The interact highlight is unverified in game; `/glog debug` prints `interact highlight: ...` when it fires.
 
+## 0.26.1 other languages (2026-11-28)
+
+- Union, never replace: the English words in `Kinds\` stay; localized names are only added, and on an English client nothing changes. All of it is unverified on Forever (the IDs are the original game's).
+- `Collector.lua` `AddProfessionNames()` (at login and on `SKILL_LINES_CHANGED`): for each of `GetProfessions()`, `GetProfessionInfo(index)` name + 7th return skillLine; the name is added to `professionWords` of the kind whose `skill.line` matches, only for kinds that already have `professionWords` (ore 186, herb 182; Skinning 393 has none, so it is left alone). Also `C_TradeSkillUI.GetTradeSkillDisplayName(skill.line)` where it exists. All pcall'd.
+- Kind field `nameItemIDs` (herbs: `HERB_ITEMS` in `Kinds\Herbs.lua`, same order as `HERBS`): at login `C_Item.GetItemNameByID` (pcall); uncached ones go to `pendingItems` with `C_Item.RequestLoadItemDataByID` and are added on `GET_ITEM_INFO_RECEIVED`. Localized names live in `localNames[gatherer]`, apart from `names`, skipped when equal (any case) to an English name, and matched by `HasLocalWord`, whose word boundary counts bytes 128-255 as letters (Lua's `%a` does not, so a name starting with an accented letter would never match).
+- Still English only: fishing pool and chest `nameWords`, ore `nameWords` ("Vein", "Deposit"), cast-name fallbacks. README "Other languages" says so.
+
 ## 0.25.0 route across /reload (2026-11-28)
 
 - `Navigator.lua`: `SaveRoute()` (after StartRoute and every Advance, so also skips and gathers) writes `db.activeRoute = { map, kind, index, stops = { {x, y} }, character = UnitGUID("player"), saved = time() }`; StopRoute clears it. `ns.ResumeRoute()` runs from the Navigator's onLogin: same character and saved under 30 minutes ago, stops matched to `db.nodes[map]` by exact x/y (forgotten ones dropped), `ns.StartRoute(map, nodes, kind, startIndex)` then a chat line. Travel steps are planned afresh.
