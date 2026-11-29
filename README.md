@@ -131,6 +131,10 @@ GatherLog works on game clients in any language for mining, herb gathering and s
 
 Fishing pools, treasure chests opened by hand, and ore dots on the minimap are recognised in English only. Herb dots on the minimap should be recognised in your language too (not yet checked in game), and any herb is learned once you pick it. For anything that is missed, `/glog add fish`, `/glog add chest` and the like record it by hand where you stand.
 
+## Found a bug?
+
+If something goes wrong, GatherLog notes the Lua error and says so in chat once. Type `/glog errors` to see what it noted, or `/glog errors copy` to open it ready to copy (Ctrl+C), then paste it into a comment on the addon's CurseForge page or an [issue on GitHub](https://github.com/bizzal70/GatherLog/issues). Read it first: it can name items or characters. `/glog errors clear` empties the log.
+
 ## More from this author
 
 Other small addons for World of Warcraft: Forever, all free:

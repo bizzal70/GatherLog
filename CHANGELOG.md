@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.27.0
+
+- **Found a bug? Copy it:** when GatherLog hits a Lua error it now notes it (the last 25, repeats counted rather than repeated) and says so in chat once. `/glog errors` lists them, `/glog errors copy` opens them ready to copy into a comment on CurseForge or an issue on GitHub, and `/glog errors clear` empties the log. The game's own error handling is unchanged.
+
 ## 0.26.1
 
 - **Better on game clients in other languages.** Herb tooltips and "skill too low" messages that name Herbalism or Mining in your language (such as "Kräuterkunde" on a German client) are now recognised, and herbs on the minimap are also recognised by their names in your language. The English names still work as before. See "Other languages" in the README for what stays English-only.
