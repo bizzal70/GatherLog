@@ -489,5 +489,5 @@ ns.onLogin[#ns.onLogin + 1] = function()
     ns.RestorePosition(nav, "navPosition", NAV_POINT, NAV_X, NAV_Y)
     ns.RegisterFit(nav, NAV_WIDTH, NAV_HEIGHT)
     ns.OnPositionsReset(function() ns.RefreshRoutePanel(true) end)
-    pcall(ns.ResumeRoute)
+    ns.Try("ResumeRoute", ns.ResumeRoute)
 end

@@ -413,6 +413,6 @@ local function RegisterOptionsCategory()
 end
 
 function ns.RegisterOptionsCategory()
-    return pcall(RegisterOptionsCategory)
+    return ns.Try("RegisterOptionsCategory", RegisterOptionsCategory)
 end
-pcall(RegisterOptionsCategory)
+ns.Try("RegisterOptionsCategory", RegisterOptionsCategory)

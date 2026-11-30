@@ -156,7 +156,7 @@ do
     local watcher = CreateFrame("Frame")
     watcher:SetScript("OnEvent", function()
         for _, entry in ipairs(fitted) do
-            pcall(ns.FitToScreen, entry[1], entry[2], entry[3])
+            ns.Try("FitToScreen", ns.FitToScreen, entry[1], entry[2], entry[3])
         end
     end)
     for _, event in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
