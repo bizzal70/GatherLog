@@ -1,4 +1,4 @@
-local _, ns = ...
+local addonName, ns = ...
 
 -- Where the controller's D-pad goes next. The game's own cursor jumps to the
 -- nearest middle point within 45 degrees, so from a wide row it lands on
@@ -321,4 +321,148 @@ function Pad.Window(window)
         end)
     end
     if window:IsShown() then pcall(Attach) end
+end
+
+-- Y presses the main button: Pad.Go(button, rank) marks a button as one Y
+-- may press. Of those on screen, the one with the lowest rank (1 = the main
+-- thing to do there) shows the controller's Y and is pressed by Y. While one
+-- is on screen, Y is bound to an invisible button (and bound back whenever
+-- the game's controller menus take it); the game's own tables are never
+-- touched. Never in a fight.
+local goButtons, goWatch, goOwner = {}, nil, nil
+local GO_NAME = (addonName or "Pad") .. "PadGo"
+
+local function GoTarget()
+    local best
+    for _, button in ipairs(goButtons) do
+        if button:IsVisible() and (not best or button.yRank < best.yRank) then best = button end
+    end
+    return best
+end
+Pad.GoTarget = GoTarget
+
+local function Glyph(button)
+    local height = button:GetHeight() or 0
+    if height < 10 then height = 22 end   -- not sized yet
+    local size = math.max(14, math.min(26, math.floor(height - 4)))
+    local glyph = CreateFrame("Frame", nil, button)
+    glyph:SetSize(size, size)
+    glyph:SetPoint("LEFT", 4, 0)
+    local art = glyph:CreateTexture(nil, "ARTWORK")
+    art:SetAllPoints()
+    local atlas
+    local util = InputIconTextureSetUtility
+    if type(util) == "table" and type(util.GetNormalActiveInputIconButtonTexture) == "function" then
+        for _, key in ipairs({ GAMEPAD_FACE_TOP or false, "PAD4" }) do
+            if key and not atlas then
+                local ok, found = pcall(util.GetNormalActiveInputIconButtonTexture, key)
+                if ok and type(found) == "string" and found ~= "" then atlas = found end
+            end
+        end
+    end
+    local known = false
+    if atlas and C_Texture and C_Texture.GetAtlasInfo then
+        local ok, info = pcall(C_Texture.GetAtlasInfo, atlas)
+        known = ok and info and true or false
+    end
+    if known and pcall(art.SetAtlas, art, atlas) then
+        Pad.glyphFrom = "game: " .. atlas
+    else
+        art:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+        art:SetVertexColor(0.98, 0.78, 0.12, 1)
+        local ring = glyph:CreateTexture(nil, "BACKGROUND")
+        ring:SetPoint("TOPLEFT", -1, 1)
+        ring:SetPoint("BOTTOMRIGHT", 1, -1)
+        ring:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+        ring:SetVertexColor(0.05, 0.05, 0.05, 0.9)
+        local letter = glyph:CreateFontString(nil, "OVERLAY", size >= 22 and "GameFontNormalLarge" or "GameFontNormal")
+        letter:SetPoint("CENTER", 0, 0)
+        letter:SetText("Y")
+        letter:SetTextColor(0.12, 0.09, 0.02)
+        Pad.glyphFrom = "drawn"
+    end
+    glyph:Hide()
+    return glyph, size
+end
+
+-- The Y picture on the button Y will press only; its words move over.
+local function MarkGo(target)
+    for _, button in ipairs(goButtons) do
+        local on = button == target
+        if button.glyphOn ~= on then
+            button.glyphOn = on
+            button.yGlyph:SetShown(on)
+            local label = button.label or (button.GetFontString and button:GetFontString())
+            if label and label.GetNumPoints and label.GetPoint then
+                -- Where the words sat, kept the first time: centred words
+                -- move over by half the Y, words held at the left edge clear it.
+                if not button.yPoints then
+                    button.yPoints = {}
+                    for i = 1, label:GetNumPoints() do button.yPoints[i] = { label:GetPoint(i) } end
+                end
+                label:ClearAllPoints()
+                local size = button.yGlyphSize
+                for _, at in ipairs(button.yPoints) do
+                    local point, relativeTo, relativePoint, x, y = at[1], at[2], at[3], at[4] or 0, at[5] or 0
+                    if on and point:find("LEFT") then x = math.max(x, size + 8)
+                    elseif on and not point:find("RIGHT") then x = x + math.floor(size / 2) end
+                    label:SetPoint(point, relativeTo, relativePoint, x, y)
+                end
+            end
+        end
+    end
+end
+
+local function BindY(want)
+    if not (SetOverrideBindingClick and ClearOverrideBindings) or Fighting() then return end
+    if not want then
+        if goOwner.bound then ClearOverrideBindings(goOwner); goOwner.bound = false end
+        return
+    end
+    local ok, action = pcall(GetBindingAction, "PAD4", true)
+    if ok and type(action) == "string" then
+        if action == "CLICK " .. GO_NAME .. ":LeftButton" then return end
+        -- Another addon's window has Y for its own green button: leave it.
+        if action:match("^CLICK %w+Go:LeftButton$") then return end
+    end
+    ClearOverrideBindings(goOwner)
+    SetOverrideBindingClick(goOwner, true, "PAD4", GO_NAME)
+    goOwner.bound = true
+end
+
+function Pad.Go(button, rank)
+    if not button or button.yRank then return end
+    button.yRank = rank or 1
+    button.yGlyph, button.yGlyphSize = Glyph(button)
+    goButtons[#goButtons + 1] = button
+    if goWatch then return end
+    goOwner = CreateFrame("Frame")
+    local press = CreateFrame("Button", GO_NAME, UIParent)
+    press:EnableMouse(false)
+    press:RegisterForClicks("AnyDown")
+    press:SetScript("OnClick", function()
+        local go = GoTarget()
+        if not (go and go:IsEnabled()) then return end
+        -- One press, even if two routes carried it here.
+        local now = GetTime and GetTime() or 0
+        if press.at and now - press.at < 0.25 then return end
+        press.at = now
+        go:Click()
+    end)
+    goWatch = CreateFrame("Frame")
+    local since = 1
+    goWatch:SetScript("OnUpdate", function(_, elapsed)
+        since = since + (elapsed or 0)
+        if since < 0.5 then return end
+        since = 0
+        local target = PadUI() and GoTarget() or nil
+        MarkGo(target)
+        BindY(target ~= nil)
+    end)
+    -- A fight: Y goes back to its usual job at once.
+    pcall(goWatch.RegisterEvent, goWatch, "PLAYER_REGEN_DISABLED")
+    goWatch:SetScript("OnEvent", function()
+        if ClearOverrideBindings then pcall(ClearOverrideBindings, goOwner) end
+        goOwner.bound = false
+    end)
 end
