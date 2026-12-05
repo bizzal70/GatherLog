@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.28.1
+
+- **The controller's Y:** a greyed-out button no longer takes the Y (pressing it did nothing, and the game took the press for its own), and the game's yellow pointer is put away if it stays on screen after a window closes (it held the stick and D-pad until the screen was tapped).
+
 ## 0.28.0
 
 - **Y presses Import** in the import window, with a controller; the button shows a Y.
