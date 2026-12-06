@@ -586,13 +586,19 @@ UNITS.target = nil
 VIGNETTES.v1 = { name = "Silvermane", atlasName = "VignetteKill", x = 0.8, y = 0.2 }
 VIGNETTES.v2 = { name = "Glinting Hoard", atlasName = "VignetteLoot", x = 0.3, y = 0.7 }
 VIGNETTES.v3 = { name = "Zone Event", atlasName = "VignetteEvent", x = 0.1, y = 0.1 }
-Fire("VIGNETTES_UPDATED")
+Fire("VIGNETTES_UPDATED"); Fire("VIGNETTE_MINIMAP_UPDATED")
+check(#rares == 1, "markers are looked at a moment later, once for a burst")
+runTimers()
 check(#rares == 3 and rares[2].x and not rares[2].approx and not rares[3].approx, "the game's minimap markers are recorded automatically at their exact place")
 local byName = {}
 for _, n in ipairs(rares) do byName[ns.NodeName(n)] = n end
 check(byName.Silvermane.kind == "rare" and byName.Silvermane.x == 0.8 and byName["Glinting Hoard"].kind == "chest" and byName["Zone Event"] == nil, "a kill marker is a rare, a treasure marker is a chest, others are ignored")
-Fire("VIGNETTES_UPDATED")
+local realInfo, looked = C_VignetteInfo.GetVignetteInfo, {}
+C_VignetteInfo.GetVignetteInfo = function(guid) looked[guid] = true; return realInfo(guid) end
+Fire("VIGNETTES_UPDATED"); runTimers()
+C_VignetteInfo.GetVignetteInfo = realInfo
 check(#rares == 3 and byName.Silvermane.seen == 1, "a marker is only recorded once")
+check(not looked.v3, "a marker that's neither rare nor treasure isn't looked up again")
 local rareZones = ns.RankZones({}, "rare")
 check(#ns.GetNodeTypes("rare") == 2 and #rareZones == 1 and rareZones[1].nodeCount == 2, "rares tab lists and ranks only rares")
 SlashCmdList.GATHERLOG("add rare Test Rare")
@@ -1499,4 +1505,25 @@ do
 
     GetProfessionInfo, SKILLS = realInfo, realSkills
     C_Item, C_TradeSkillUI = nil, nil
+end
+
+-- Saved records are trimmed: old distant guesses go, and a map keeps at
+-- most TRIM_PER_KIND of a kind, least visited first; rares always stay.
+do
+    local now = 1000000000
+    local old = now - ns.TRIM_GUESS_SECONDS - 10
+    local nodes = {
+        { x = 0.1, y = 0.1, names = { Peacebloom = 1 }, kind = "herb", approx = true, count = 0, last = old },
+        { x = 0.2, y = 0.1, names = { Peacebloom = 1 }, kind = "herb", approx = true, count = 0, last = now },
+        { x = 0.3, y = 0.1, names = { Peacebloom = 1 }, kind = "herb", count = 0, last = old },
+        { x = 0.4, y = 0.1, names = { Silvermane = 1 }, kind = "rare", approx = true, count = 0, last = old },
+        { x = 0.5, y = 0.1, names = { Peacebloom = 1 }, kind = "herb", approx = true, count = 2, last = old },
+    }
+    local db = { nodes = { [999] = nodes } }
+    local savedCap = ns.TRIM_PER_KIND
+    check(ns.TrimNodes(db, now) == 1 and #nodes == 4 and nodes[1].x == 0.2, "an old guess nobody gathered is forgotten; recent, exact, gathered and rare ones stay")
+    ns.TRIM_PER_KIND = 2
+    check(ns.TrimNodes(db, now) == 1 and #nodes == 3 and nodes[2].x == 0.4 and nodes[3].count == 2,
+        "past the cap, the least visited and longest unseen go first")
+    ns.TRIM_PER_KIND = savedCap
 end

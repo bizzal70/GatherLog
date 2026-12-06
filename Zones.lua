@@ -174,7 +174,7 @@ local handlers = {
 
 local frame = CreateFrame("Frame")
 frame:SetScript("OnEvent", function(_, event, ...)
-    handlers[event](...)
+    ns.Try(event, handlers[event], ...)
 end)
 for event in pairs(handlers) do
     pcall(frame.RegisterEvent, frame, event)

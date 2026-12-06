@@ -433,7 +433,7 @@ local handlers = {
 }
 
 local frame = CreateFrame("Frame")
-frame:SetScript("OnEvent", function(_, event) handlers[event]() end)
+frame:SetScript("OnEvent", function(_, event) ns.Try(event, handlers[event]) end)
 pcall(frame.RegisterEvent, frame, "TAXIMAP_OPENED")
 pcall(frame.RegisterEvent, frame, "CONFIRM_SUMMON")
 frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")

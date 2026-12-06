@@ -374,6 +374,61 @@ local KINDS = {
     seen = { counter = "seen", stamp = "lastSeen", window = 600 },
 }
 
+-- Keeps the saved records from growing for ever. Run once per login:
+--   * a node only ever spotted from a distance (never gathered or tried,
+--     and its position approximate) that nobody has seen for half a year
+--     is forgotten: it was most likely a passing guess;
+--   * a map keeps at most TRIM_PER_KIND nodes of each kind, the least
+--     visited and longest unseen going first.
+-- Rares are never trimmed (they're seldom seen, and that's the point).
+-- Returns how many were forgotten.
+ns.TRIM_PER_KIND = 400
+ns.TRIM_GUESS_SECONDS = 180 * 86400
+function ns.TrimNodes(db, now)
+    now = now or time()
+    local removed = 0
+    for _, nodes in pairs(db and db.nodes or {}) do
+        if type(nodes) == "table" then
+            local kept, byKind = {}, {}
+            for _, node in ipairs(nodes) do
+                local kind = ns.NodeProfession(node)
+                local guess = node.approx and (node.count or 0) == 0 and (node.fails or 0) == 0
+                    and now - (node.last or node.lastSeen or 0) > ns.TRIM_GUESS_SECONDS
+                if guess and kind ~= "rare" then
+                    removed = removed + 1
+                else
+                    kept[#kept + 1] = node
+                    byKind[kind] = (byKind[kind] or 0) + 1
+                end
+            end
+            for kind, count in pairs(byKind) do
+                if kind ~= "rare" and count > ns.TRIM_PER_KIND then
+                    local ofKind = {}
+                    for _, node in ipairs(kept) do
+                        if ns.NodeProfession(node) == kind then ofKind[#ofKind + 1] = node end
+                    end
+                    table.sort(ofKind, function(a, b)
+                        if (a.count or 0) ~= (b.count or 0) then return (a.count or 0) < (b.count or 0) end
+                        return (a.last or 0) < (b.last or 0)
+                    end)
+                    local drop = {}
+                    for i = 1, count - ns.TRIM_PER_KIND do drop[ofKind[i]] = true end
+                    local left = {}
+                    for _, node in ipairs(kept) do
+                        if drop[node] then removed = removed + 1 else left[#left + 1] = node end
+                    end
+                    kept = left
+                end
+            end
+            if #kept ~= #nodes then
+                for i = #nodes, 1, -1 do nodes[i] = nil end
+                for i, node in ipairs(kept) do nodes[i] = node end
+            end
+        end
+    end
+    return removed
+end
+
 -- Records evidence of a node at the player's position.
 --   kind:   "mined" (successful gather), "failed" (attempt that did not
 --           succeed), or "seen" (spotted without gathering, e.g. by an alt).
@@ -986,6 +1041,7 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         GatherLogDB.chars = GatherLogDB.chars or {}
         ns.db = GatherLogDB
         ns.MigrateData(ns.db)
+        ns.Try("TrimNodes", ns.TrimNodes, ns.db)
         ns.RebuildKnownNames()
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then

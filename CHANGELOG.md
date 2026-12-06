@@ -1,5 +1,11 @@
 # GatherLog
 
+## 0.28.5
+
+- **Saved records stay a sensible size.** At login, a node only ever spotted from a distance (never gathered, position a guess) that nobody has seen for six months is forgotten, and a map keeps at most 400 nodes of each kind (the least visited go first). Rares are never trimmed. Today's records are far below both limits, so nothing is lost now.
+- **Less work when minimap markers change.** Markers that aren't a rare or treasure are read once, and a burst of marker changes is looked at once, half a second later.
+- **An error in one of GatherLog's event handlers is noted in its error log** instead of interrupting the game.
+
 ## 0.28.4
 
 - **The controller cursor does less in the background:** it only looks the window over while a controller is in use, and once a second (not four times) while it stays on one button.

@@ -440,7 +440,7 @@ handlers.PLAYER_SOFT_INTERACT_CHANGED = OnSoftInteract
 
 local frame = CreateFrame("Frame")
 frame:SetScript("OnEvent", function(_, event, ...)
-    handlers[event](...)
+    ns.Try(event, handlers[event], ...)
 end)
 frame:RegisterEvent("UNIT_SPELLCAST_SENT")
 frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")

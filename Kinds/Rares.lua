@@ -95,16 +95,22 @@ local function VignetteProfession(atlas)
     end
 end
 
+-- Markers that are neither a rare nor treasure (quest givers, events and
+-- such) are read once and then passed over, not looked up on every update.
+local otherVignettes = {}
+
 local function ScanVignettes()
     local mapID = Fact(C_Map.GetBestMapForUnit("player"))
     local guids = mapID and C_VignetteInfo.GetVignettes()
     if not guids then return end
     for _, guid in ipairs(guids) do
-        if ns.IsUsable(guid) and not seenVignettes[guid] then
+        if ns.IsUsable(guid) and not seenVignettes[guid] and not otherVignettes[guid] then
             local info = C_VignetteInfo.GetVignetteInfo(guid)
             local name = info and Fact(info.name)
             local atlas = info and Fact(info.atlasName)
             local profession = name and name ~= "" and atlas and VignetteProfession(atlas)
+            -- Fully read and not ours: skip it from now on.
+            if name and name ~= "" and atlas and not profession then otherVignettes[guid] = true end
             local position = profession and Fact(C_VignetteInfo.GetVignettePosition(guid, mapID))
             if position then
                 local x, y = position:GetXY()
@@ -124,13 +130,25 @@ local handlers = {
     NAME_PLATE_UNIT_ADDED = function(unit) if ns.IsUsable(unit) then OnUnitSeen(unit) end end,
     LOOT_READY = OnLoot,
     LOOT_OPENED = OnLoot,
-    VIGNETTE_MINIMAP_UPDATED = ScanVignettes,
-    VIGNETTES_UPDATED = ScanVignettes,
 }
+-- Markers change in bursts (one event per marker): one look a moment
+-- after the first, for the lot.
+local scanSoon = false
+local function ScanSoon()
+    if scanSoon then return end
+    if not (C_Timer and C_Timer.After) then return ScanVignettes() end
+    scanSoon = true
+    C_Timer.After(0.5, function()
+        scanSoon = false
+        ns.Try("ScanVignettes", ScanVignettes)
+    end)
+end
+handlers.VIGNETTE_MINIMAP_UPDATED = ScanSoon
+handlers.VIGNETTES_UPDATED = ScanSoon
 
 local frame = CreateFrame("Frame")
 frame:SetScript("OnEvent", function(_, event, ...)
-    handlers[event](...)
+    ns.Try(event, handlers[event], ...)
 end)
 -- Registering an event this client does not have throws.
 for event in pairs(handlers) do
