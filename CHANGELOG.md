@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.28.6
+
+- **Its page in the game's Options > AddOns is back:** the game refused to place the page's button (an error at every login), so the page wasn't listed. Fixed.
+
 ## 0.28.5
 
 - **Saved records stay a sensible size.** At login, a node only ever spotted from a distance (never gathered, position a guess) that nobody has seen for six months is forgotten, and a map keeps at most 400 nodes of each kind (the least visited go first). Rares are never trimmed. Today's records are far below both limits, so nothing is lost now.

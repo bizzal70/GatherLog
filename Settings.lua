@@ -412,7 +412,9 @@ local function RegisterOptionsCategory()
     text:SetText("Remembers where your characters find ore, herbs, fishing pools, skinning spots, chests and rares, ranks the best places to go, and routes you there. Its options are in its own window.")
     local open = CreateFrame("Button", nil, page, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     open:SetSize(220, 26)
-    open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    -- A secure button can't be anchored to a line of text (the game refuses
+    -- and the page is never listed): to the page, just below the text.
+    open:SetPoint("TOPLEFT", text:GetParent(), "TOPLEFT", 16, -58 - math.max(15, text.GetStringHeight and tonumber((text:GetStringHeight())) or 30))
     open:SetText("Open GatherLog")
     CloseSettingsThen(open, function()
         if not ns.IsWindowShown() then ns.ToggleWindow() end
