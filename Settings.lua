@@ -1,5 +1,28 @@
 local _, ns = ...
 
+-- A button on the game's Settings page that closes the Settings window and
+-- then does `after`. It presses the Settings window's own Close button as a
+-- secure click, so the close is the player's own, as if they had pressed it.
+-- Closing it from addon code (HideUIPanel) can leave the controller stuck.
+local function CloseSettingsThen(button, after)
+    button:RegisterForClicks("AnyUp", "AnyDown")
+    local function Arm()
+        if InCombatLockdown and InCombatLockdown() then return end
+        local close = SettingsPanel and SettingsPanel.CloseButton
+        button:SetAttribute("type", close and "click" or nil)
+        button:SetAttribute("clickbutton", close)
+    end
+    Arm()
+    button:HookScript("OnShow", Arm)
+    local last = -1
+    button:SetScript("PostClick", function(...)
+        local now = GetTime and GetTime() or 0
+        if now - last < 0.3 then return end
+        last = now
+        after(...)
+    end)
+end
+
 -- The options page inside the main window, and the export/import dialog.
 -- Drawing helpers are shared from Window.lua through ns.UI.
 
@@ -387,25 +410,18 @@ local function RegisterOptionsCategory()
     text:SetWidth(520)
     text:SetJustifyH("LEFT")
     text:SetText("Remembers where your characters find ore, herbs, fishing pools, skinning spots, chests and rares, ranks the best places to go, and routes you there. Its options are in its own window.")
-    local function CloseGameOptions()
-        if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then
-            pcall(HideUIPanel, SettingsPanel)
-        end
-    end
-    local open = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    local open = CreateFrame("Button", nil, page, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     open:SetSize(220, 26)
     open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
     open:SetText("Open GatherLog")
-    open:SetScript("OnClick", function()
-        CloseGameOptions()
+    CloseSettingsThen(open, function()
         if not ns.IsWindowShown() then ns.ToggleWindow() end
     end)
-    local options = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    local options = CreateFrame("Button", nil, page, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     options:SetSize(220, 26)
     options:SetPoint("LEFT", open, "RIGHT", 8, 0)
     options:SetText("Open GatherLog's options")
-    options:SetScript("OnClick", function()
-        CloseGameOptions()
+    CloseSettingsThen(options, function()
         ns.ShowOptionsPage()
     end)
     local category = Settings.RegisterCanvasLayoutCategory(page, "GatherLog")

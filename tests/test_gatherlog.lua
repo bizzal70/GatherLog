@@ -1229,10 +1229,10 @@ do
     check(registered and registered.name == "GatherLog" and registered.added, "GatherLog is listed in the game's AddOns options")
     local open
     for _, f in ipairs(Frames()) do
-        if f.__text == "Open GatherLog's options" and f.__scripts.OnClick then open = f end
+        if f.__text == "Open GatherLog's options" and f.__scripts.PostClick then open = f end
     end
     closeWindow()
-    open.__scripts.OnClick(open)
+    open.__scripts.PostClick(open)
     check(ns.IsWindowShown() and labelled("Back"), "its button opens GatherLog's window on the options page")
     ns.ToggleSettings(GatherLogWindow, 41)
     closeWindow()
