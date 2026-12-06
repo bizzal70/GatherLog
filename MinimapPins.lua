@@ -221,6 +221,26 @@ end
 
 ns.CheckMinimapTooltip = CheckMinimapTooltip
 
+-- Standing still with nothing new: the pins are where they were, so the
+-- ten-a-second redraw is skipped (it loops over every node in the zone).
+-- Redrawn anyway every two seconds, in case a pin's colour changed.
+local lastKey, lastDrawn = nil, 0
+local function Unchanged()
+    local mapID, px, py = ns.GetPlayerPosition()
+    local facing = GetCVar("rotateMinimap") == "1" and GetPlayerFacing() or 0
+    if not ns.IsUsable(facing) then facing = 0 end
+    local _, target = ns.GetGuideTarget()
+    local nodes = mapID and ns.db.nodes[mapID]
+    local key = ("%s:%s:%s:%.3f:%s:%s:%s:%s"):format(tostring(mapID), tostring(px), tostring(py), facing,
+        tostring(ViewRadius()), tostring(target), nodes and #nodes or 0, tostring(ns.db.showMinimapPins))
+    local now = GetTime()
+    if key == lastKey and now - lastDrawn < 2 then return true end
+    lastKey, lastDrawn = key, now
+    return false
+end
+
+ns.MinimapPinsUnchanged = Unchanged   -- for the tests
+
 local elapsedTotal = 0
 ns.onLogin[#ns.onLogin + 1] = function()
     holder:SetScript("OnUpdate", function(_, elapsed)
@@ -231,6 +251,7 @@ ns.onLogin[#ns.onLogin + 1] = function()
         elapsedTotal = elapsedTotal + elapsed
         if elapsedTotal < 0.1 then return end
         elapsedTotal = 0
+        if Unchanged() then return end
         Update()
     end)
 end

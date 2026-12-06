@@ -27,6 +27,10 @@ padFrame:SetScript("OnEvent", function(_, event)
         -- moment the game allows a change, even with a window still open.
         -- Likewise while the loot window is open, so B closes that.
         if event == "LOOT_OPENED" then lootOpen = true else inFight = true end
+        -- Looting mid-fight: B was already handed back when the fight
+        -- started, and the game refuses binding changes now ("Interface
+        -- action failed").
+        if event == "LOOT_OPENED" and InCombatLockdown and InCombatLockdown() then return end
         for _, window in ipairs(padWindows) do
             if ClearOverrideBindings then pcall(ClearOverrideBindings, window) end
         end

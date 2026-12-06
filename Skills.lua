@@ -27,7 +27,10 @@ end
 
 -- This character's skill in the profession that gathers a kind of node, or
 -- nil if they have not learned it (or the client will not say).
-function ns.GetSkill(profession)
+-- Asked once per node while ranking zones: the answer is kept for a
+-- second (a skill-up shows within that).
+local skillCache, skillCacheAt = {}, nil
+local function ReadSkill(profession)
     if not GetProfessions or not GetProfessionInfo then return end
     for slot = 1, 5 do
         local index = (select(slot, GetProfessions()))
@@ -40,6 +43,17 @@ function ns.GetSkill(profession)
     end
 end
 
+function ns.GetSkill(profession)
+    local now = GetTime and GetTime() or 0
+    if not skillCacheAt or now - skillCacheAt > 1 then skillCache, skillCacheAt = {}, now end
+    local cached = skillCache[profession]
+    if cached == nil then
+        cached = ReadSkill(profession) or false
+        skillCache[profession] = cached
+    end
+    return cached or nil
+end
+
 -- Whether this character has the profession that gathers a kind, for
 -- deciding which pins to show. Kinds without a profession (chests, rares)
 -- always count as known. Asked many times a second while the maps redraw,
@@ -48,6 +62,7 @@ end
 local knownCache, knownCacheTime = {}, nil
 function ns.ForgetProfessions()
     knownCache, knownCacheTime = {}, nil
+    skillCacheAt = nil
 end
 
 function ns.HasProfession(kind)

@@ -168,6 +168,23 @@ SlashCmdList.GATHERLOG("skip")
 check(SUPERTRACKED == false and WAYPOINT[2] == route[3].x, "after a refusal: map pin still moves, tracking no longer attempted")
 SlashCmdList.GATHERLOG("stop")
 check(WAYPOINT == ownPin, "stopping the route restores the player's own pin")
+-- the next stop is also within reach: it waits until you step away and back
+do
+    SlashCmdList.GATHERLOG("route")
+    local _, r = ns.GetRoute()
+    local savedX, savedY = r[2].x, r[2].y
+    r[2].x, r[2].y = r[1].x, r[1].y
+    P.x, P.y = r[1].x, r[1].y
+    local s0 = SOUNDS
+    nav.__scripts.OnUpdate(nav, 0.2)
+    for _ = 1, 5 do nav.__scripts.OnUpdate(nav, 0.2) end
+    check(select(3, ns.GetRoute()) == 2 and SOUNDS == s0 + 1, "a stop already in reach after arriving isn't raced through")
+    P.x = r[1].x + 0.3; nav.__scripts.OnUpdate(nav, 0.2)
+    P.x = r[1].x; nav.__scripts.OnUpdate(nav, 0.2)
+    check(select(3, ns.GetRoute()) == 3 and SOUNDS == s0 + 2, "stepping away and back reaches it")
+    r[2].x, r[2].y = savedX, savedY
+    SlashCmdList.GATHERLOG("stop")
+end
 SlashCmdList.GATHERLOG("sound"); SlashCmdList.GATHERLOG("sound")
 SlashCmdList.GATHERLOG("route")
 _, route = ns.GetRoute()
@@ -227,6 +244,13 @@ ns.RefreshMinimapPins()
 local shown = minimapPins()
 check(#shown == 1 and ns.NodeName(shown[1].node) == "Near Vein", "minimap shows the node in range and hides the one out of range")
 check(near(shown[1].__point[4], 35) and near(shown[1].__point[5], 0), "node to the east sits right of centre")
+ns.MinimapPinsUnchanged()
+check(ns.MinimapPinsUnchanged(), "standing still, the ten-a-second minimap redraw is skipped")
+P.x = 0.51
+check(not ns.MinimapPinsUnchanged(), "moving redraws it")
+NOW = NOW + 3
+check(not ns.MinimapPinsUnchanged(), "and it's redrawn every two seconds anyway")
+P.x = 0.50
 ROTATE_MINIMAP, P.facing = "1", math.pi / 2          -- facing west, so east is behind
 ns.RefreshMinimapPins()
 shown = minimapPins()
@@ -556,6 +580,8 @@ P.x = 0.52
 UNITS.target = { name = "Old Greyfang", class = "rareelite", level = 24, dead = true }
 Fire("LOOT_READY")
 check(#rares == 1 and rares[1].count == 1 and not rares[1].approx and rares[1].x == 0.52, "looting the dead rare counts as a kill and fixes its position")
+Fire("LOOT_OPENED")
+check(rares[1].count == 1, "the game's second loot event for the same corpse isn't a second kill"); Fire("LOOT_CLOSED")
 UNITS.target = nil
 VIGNETTES.v1 = { name = "Silvermane", atlasName = "VignetteKill", x = 0.8, y = 0.2 }
 VIGNETTES.v2 = { name = "Glinting Hoard", atlasName = "VignetteLoot", x = 0.3, y = 0.7 }
@@ -602,7 +628,7 @@ check(ns.db.showKinds.herb == true, "the kind can be shown again")
 -- 2. skill awareness -------------------------------------------------------
 ON_TAXI = true; P.map, P.x, P.y = 13, 0.5, 0.5; tick(); ON_TAXI = false
 check(ns.GetSkill("ore") == nil and ns.CanGather("Tin Vein", "ore") == "unknown", "a character without Mining has nothing ruled out")
-SKILLS[186] = 40
+SKILLS[186] = 40; ns.ForgetProfessions()   -- the game says the skill changed
 check(ns.GetSkill("ore") == 40 and ns.GetSkill("herb") == nil, "profession skill is read for the right profession")
 NOW = NOW + 100
 mine("Copper Vein", "k1", true)
@@ -622,9 +648,9 @@ check(skillZone.nodeCount == 3 and skillZone.tooHard == 2, "ranking flags the no
 local tinOnly
 for _, z in ipairs(ns.RankZones({ ["Tin Vein"] = true }, "ore")) do if z.mapID == 13 then tinOnly = z end end
 check(tinOnly.score == 0, "a zone with only nodes the character cannot gather scores nothing")
-SKILLS[186] = 70
+SKILLS[186] = 70; ns.ForgetProfessions()   -- the game says the skill changed
 check(ns.CanGather("Tin Vein", "ore") == "yes", "with enough skill the node counts again")
-SKILLS[186] = nil
+SKILLS[186] = nil; ns.ForgetProfessions()   -- the game says the skill changed
 
 -- 4. freshness ---------------------------------------------------------------
 ON_TAXI = true; P.map, P.x, P.y = 14, 0.1, 0.5; tick(); ON_TAXI = false
@@ -753,7 +779,7 @@ local none = ShownKinds()
 check(ns.db.onlyMyProfessions and not none.ore and not none.herb and not none.fish and not none.skin,
     "a character without professions sees no ore, herb, fishing or skinning pins")
 check(none.chest, "chests are shown to everyone")
-SKILLS[182] = 1
+SKILLS[182] = 1; ns.ForgetProfessions()   -- the game says the skill changed
 Redraw()
 local herbalist = ShownKinds()
 check(herbalist.herb and not herbalist.ore and herbalist.chest, "learning Herbalism shows herb pins, and still no ore")
@@ -766,10 +792,10 @@ GameTooltip.__shown = false; GameTooltipTextLeft2.__shown = false
 local tinSeen
 for _, node in ipairs(ns.db.nodes[41]) do if ns.NodeName(node) == "Tin Vein" then tinSeen = node end end
 check(tinSeen and tinSeen.seen == 1, "a character without Mining still records the ore it points at, though it is not shown")
-SKILLS[186] = 1
+SKILLS[186] = 1; ns.ForgetProfessions()   -- the game says the skill changed
 Redraw()
 check(ShownKinds().ore, "a miner on the account sees it")
-SKILLS[186] = nil
+SKILLS[186] = nil; ns.ForgetProfessions()   -- the game says the skill changed
 -- a route still shows its stops
 SKILLS = {}
 SlashCmdList.GATHERLOG("route")
@@ -967,6 +993,17 @@ do
     check(bound[w] == nil, "when a fight starts, B is handed back at once")
     Fire("PLAYER_REGEN_ENABLED")
     check(bound[w] == "PAD2", "and borrowed again once the fight is over")
+    -- Looting mid-fight: B was handed back already; no binding call now
+    -- (the game refuses it in a fight and says "Interface action failed").
+    Fire("PLAYER_REGEN_DISABLED"); IN_COMBAT = true
+    local calls = 0
+    local clear = ClearOverrideBindings
+    ClearOverrideBindings = function(owner) calls = calls + 1; clear(owner) end
+    Fire("LOOT_OPENED")
+    check(calls == 0, "looting in a fight doesn't touch the bindings")
+    Fire("LOOT_CLOSED"); IN_COMBAT = false; Fire("PLAYER_REGEN_ENABLED")
+    ClearOverrideBindings = clear
+    check(bound[w] == "PAD2", "after the fight and the loot, B closes the window again")
     w:Hide(); w.__scripts.OnHide(w)
 end
 

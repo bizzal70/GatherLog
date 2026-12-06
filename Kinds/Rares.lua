@@ -72,9 +72,15 @@ local function OnUnitSeen(unit)
 end
 
 -- Looting a dead rare means it was killed, and the player is at its corpse.
+-- The game sends two loot events for one loot (ready, then opened): the
+-- corpse counts once.
+local lastLooted
 local function OnLoot()
     local name, class = RareUnit("target")
     if name and Fact(UnitIsDead("target")) then
+        local guid = UnitGUID and Fact(UnitGUID("target"))
+        if guid and guid == lastLooted then return end
+        lastLooted = guid
         Describe(ns.RecordNode(name, "mined", false, "rare"), "target", class)
     end
 end

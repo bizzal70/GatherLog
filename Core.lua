@@ -487,7 +487,7 @@ function ns.RecordNode(name, kind, approx, profession, offset)
         ns.OnNodeMined(node)
     end
     ns.RefreshPins()
-    ns.RefreshWindow()
+    ns.RefreshWindowSoon()
     return node
 end
 

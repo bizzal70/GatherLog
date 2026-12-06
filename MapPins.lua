@@ -243,7 +243,16 @@ local function Setup()
         hooksecurefunc(WorldMapFrame, "OnMapChanged", ns.RefreshPins)
     end
     if WorldMapFrame.OnCanvasScaleChanged then
-        hooksecurefunc(WorldMapFrame, "OnCanvasScaleChanged", ns.RefreshPins)
+        -- Fires every frame of a smooth zoom: redraw once, on the next frame.
+        local pending = false
+        hooksecurefunc(WorldMapFrame, "OnCanvasScaleChanged", function()
+            if pending then return end
+            pending = true
+            C_Timer.After(0, function()
+                pending = false
+                ns.RefreshPins()
+            end)
+        end)
     end
 end
 

@@ -290,7 +290,13 @@ local function SaveRoute()
         character = CharacterKey(), saved = time() }
 end
 
+-- After arriving, the next stop may already be within reach (two herbs a
+-- few steps apart): it only counts as reached once you've stepped away
+-- from it and come back, so the route can't race through every stop.
+local holdNext = false
+
 local function Advance(arrived)
+    holdNext = arrived and true or false
     routeIndex = NextStop(routeIndex) or (routeIndex % #route + 1)
     if arrived and ns.db.sound then
         pcall(PlaySound, ARRIVE_SOUND, "SFX")
@@ -362,8 +368,12 @@ driver:SetScript("OnUpdate", function(self, elapsed)
 
     local distance, east, south = ns.Distance(targetMap, px, py, node.x, node.y)
     if not travelling and distance < ns.ARRIVE_YARDS and #route > 1 then
-        Advance(true)
-        return
+        if not holdNext then
+            Advance(true)
+            return
+        end
+    elseif holdNext then
+        holdNext = false
     end
 
     local speed = GetUnitSpeed("player")
@@ -404,6 +414,7 @@ end
 -- to begin at (a resumed route); otherwise the first one not fresh.
 function ns.StartRoute(mapID, nodes, kind, startIndex)
     routeMap, route, routeIndex = mapID, nodes, 1
+    holdNext = false
     routeKind = kind or (nodes[1] and ns.NodeProfession(nodes[1])) or nil
     if startIndex then
         routeIndex = math.max(1, math.min(startIndex, #nodes))

@@ -1,5 +1,14 @@
 # GatherLog
 
+## 0.28.3
+
+- **No more "Interface action failed" when you loot during a fight.** GatherLog used to try to change the controller's B button while the loot window opened mid-fight, which the game refuses.
+- **The route no longer races through stops that are close together.** When the next stop is already within reach as you arrive, it now waits until you step away and come back, instead of jumping stop to stop (with a sound each time) many times a second.
+- **Smoother while gathering with the window open.** New records redraw the window at most once a second, and your profession skill is read once per redraw instead of once per node.
+- **The minimap pins aren't redrawn while you stand still.** The world map redraws once per zoom instead of on every frame of it.
+- **A looted rare counts as one kill.** The game sends two loot events per corpse, and both were being counted.
+- **Errors from other addons cost less.** GatherLog only looks closely at an error when it could be its own.
+
 ## 0.28.2
 
 - **The button on the game's Settings page closes that window cleanly.** It now presses the Settings window's own Close button, as you would, instead of closing it from the addon. Closing it from an addon could leave the controller stuck afterwards.

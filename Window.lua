@@ -664,3 +664,22 @@ function ns.RefreshWindow()
         Refresh()
     end
 end
+
+-- For new records while gathering: ranking every zone is slow once the
+-- records span many zones, so redraw at most once a second.
+local refreshPending, lastSoon = false, -10
+function ns.RefreshWindowSoon()
+    if not (window and window:IsShown()) or refreshPending then return end
+    local wait = 1 - (GetTime() - lastSoon)
+    if wait <= 0 then
+        lastSoon = GetTime()
+        Refresh()
+        return
+    end
+    refreshPending = true
+    C_Timer.After(wait, function()
+        refreshPending = false
+        lastSoon = GetTime()
+        ns.RefreshWindow()
+    end)
+end

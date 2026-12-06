@@ -21,7 +21,7 @@ local function Commit(skin, names)
     end
     node.mobs = node.mobs or {}
     node.mobs[skin.mob] = (node.mobs[skin.mob] or 0) + 1
-    ns.RefreshWindow()
+    ns.RefreshWindowSoon()   -- with the other skins and the creature added
 end
 
 local function LootNames()
