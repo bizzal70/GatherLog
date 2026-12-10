@@ -1,5 +1,14 @@
 # GatherLog
 
+## 0.30.0
+
+- **A shorter `/glog help`:** it lists the seven everyday commands (open, route, skip/stop, add, forget/undo, hide, quiet). `/glog help all` lists every command.
+- **"Could not read your position" says why:** inside a dungeon or other instance the game gives addons no map position, and some maps have no coordinates. The message now says which is likely.
+- **Lighter in the background:**
+  - With minimap pins and minimap recording both off, GatherLog no longer does any work for the minimap every frame.
+  - The route panel works out the distance and text five times a second instead of twenty; the arrow still turns smoothly when you turn.
+  - A skill-up (weapon skills too) no longer redraws both maps or re-reads the profession names; that only happens when you learn or drop a profession.
+
 ## 0.29.0
 
 - **Pin a rare on the map without a mouse:** a new key binding, **Pin the last rare on the map** (Key Bindings, AddOns, GatherLog), and `/glog pin` put a map pin on the last rare the banner showed, up to 10 minutes later. Chat says it's pinned, or why it couldn't be.

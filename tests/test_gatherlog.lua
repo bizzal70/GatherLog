@@ -1321,6 +1321,81 @@ do
     check(next(keys) == nil, "B is the only controller button GatherLog ever borrows")
 end
 
+-- 0.30.0: a short /glog help, the cause when the position can't be read,
+-- and less work in the background.
+do
+    local before = #PRINTED
+    SlashCmdList.GATHERLOG("help")
+    local short = #PRINTED - before
+    check(short <= 10 and printedSince(before, "/glog help all - every command") and not printedSince(before, "/glog tomtom"),
+        "/glog help shows the everyday commands and how to see the rest")
+    check(PRINTED[#PRINTED]:find("github.com/bizzal70/GatherLog/issues", 1, true) and PRINTED[#PRINTED - 1]:find("/glog errors", 1, true),
+        "and still ends with the errors line and where to report a problem")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("help all")
+    check(#PRINTED - before > short and printedSince(before, "/glog tomtom") and printedSince(before, "/glog errors"),
+        "/glog help all lists every command")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("nonsense")
+    check(#PRINTED - before <= short and printedSince(before, "/glog help all") and not printedSince(before, "/glog tomtom"), "an unknown command shows the short help")
+
+    local bestMap = C_Map.GetBestMapForUnit
+    C_Map.GetBestMapForUnit = function() return nil end
+    IsInInstance = function() return true, "party" end
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("forget")
+    check(printedSince(before, "Could not read your position: you're inside a dungeon or other instance"),
+        "inside an instance, a missing position says why")
+    IsInInstance = function() return false, "none" end
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("add Copper Vein")
+    check(printedSince(before, "so this node was not recorded: the game gives addons no map position here"),
+        "elsewhere it names the likely causes")
+    IsInInstance = nil
+    C_Map.GetBestMapForUnit = bestMap
+
+    -- The minimap's per-frame work stops when there's nothing for it to do.
+    local pinsWere, detectWas = ns.db.showMinimapPins, ns.db.minimapDetect
+    check(ns.minimapWatching == true, "the minimap is watched while its pins are on")
+    ns.db.showMinimapPins, ns.db.minimapDetect = false, true
+    ns.RefreshMinimapPins()
+    check(ns.minimapWatching == true, "and while blips are recorded from it, with its pins off")
+    SlashCmdList.GATHERLOG("detect")
+    check(not ns.db.minimapDetect and ns.minimapWatching == false, "with pins and recording both off, the minimap isn't watched at all")
+    SlashCmdList.GATHERLOG("minimap")
+    check(ns.db.showMinimapPins and ns.minimapWatching == true, "turning the pins back on watches it again")
+    ns.db.showMinimapPins, ns.db.minimapDetect = pinsWere, detectWas
+    ns.RefreshMinimapPins()
+
+    -- The route panel: the distance and text five times a second, not twenty.
+    local navFrame = GatherLogNavigator
+    local node = { x = P.x > 0.5 and 0.05 or 0.95, y = 0.5, count = 1, first = 0, last = 0, names = { ["Copper Vein"] = 1 } }
+    ns.StartRoute(P.map, { node }, "ore", 1)
+    local updates = ns.routeUpdates or 0
+    for _ = 1, 3 do navFrame.__scripts.OnUpdate(navFrame, 0.05) end
+    check((ns.routeUpdates or 0) == updates, "the route panel isn't worked out again within a fifth of a second")
+    navFrame.__scripts.OnUpdate(navFrame, 0.05)
+    check(ns.routeUpdates == updates + 1, "but is once it has passed")
+    ns.StopRoute()
+
+    -- Skill-ups (weapon skills too) only redo the profession work when the
+    -- list of professions changed.
+    local saved = SKILLS
+    SKILLS = { [186] = 50 }
+    Fire("SKILL_LINES_CHANGED")
+    local pins, names = ns.pinRefreshesForSkills or 0, ns.professionNameReads or 0
+    SKILLS[186] = 51
+    Fire("SKILL_LINES_CHANGED"); Fire("SKILL_LINES_CHANGED")
+    check((ns.pinRefreshesForSkills or 0) == pins and (ns.professionNameReads or 0) == names,
+        "a skill-up doesn't redraw the maps or read the profession names again")
+    SKILLS[182] = 1
+    Fire("SKILL_LINES_CHANGED")
+    check(ns.pinRefreshesForSkills == pins + 1 and ns.professionNameReads == names + 1,
+        "learning a profession does")
+    SKILLS = saved
+    Fire("SKILL_LINES_CHANGED")
+end
+
 -- No welcome for an existing install; a new install gets one, and the
 -- window opens on the character's own profession.
 do

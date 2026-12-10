@@ -349,11 +349,37 @@ local function FormatSeconds(seconds)
     return ("%ds"):format(seconds)
 end
 
-local elapsedTotal = 0
+-- The distance, the text and arriving at a stop are worked out five times
+-- a second, which is plenty at running or riding speed (a stop is reached
+-- within a couple of yards). Only the arrow follows the camera more often,
+-- and only when the player has actually turned: it reuses the direction
+-- to the stop from the last full update.
+ns.ROUTE_UPDATE_SECONDS = 0.2
+local ARROW_UPDATE_SECONDS = 0.05
+local elapsedTotal, arrowElapsed = 0, 0
+local lastEast, lastSouth, lastFacing
+
+local function TurnArrow()
+    if not lastEast or not nav:IsShown() then return end
+    local facing = GetPlayerFacing()
+    if not ns.IsUsable(facing) or facing == lastFacing then return end
+    lastFacing = facing
+    DrawArrow(math.atan2(-lastEast, -lastSouth) - facing)
+end
+
 driver:SetScript("OnUpdate", function(self, elapsed)
     elapsedTotal = elapsedTotal + elapsed
-    if elapsedTotal < 0.05 then return end
-    elapsedTotal = 0
+    if elapsedTotal < ns.ROUTE_UPDATE_SECONDS then
+        arrowElapsed = arrowElapsed + elapsed
+        if arrowElapsed >= ARROW_UPDATE_SECONDS then
+            arrowElapsed = 0
+            TurnArrow()
+        end
+        return
+    end
+    elapsedTotal, arrowElapsed = 0, 0
+    ns.routeUpdates = (ns.routeUpdates or 0) + 1   -- for the tests
+    lastEast = nil
 
     if travel and CheckTravelProgress() then return end
 
@@ -398,6 +424,7 @@ driver:SetScript("OnUpdate", function(self, elapsed)
         return
     end
     DrawArrow(math.atan2(-east, -south) - facing)
+    lastEast, lastSouth, lastFacing = east, south, facing
     arrow:Show()
 end)
 

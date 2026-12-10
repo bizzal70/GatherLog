@@ -190,6 +190,17 @@ function ns.GetPlayerPosition(mapID)
     return mapID, x, y
 end
 
+-- Said when ns.GetPlayerPosition comes back empty, with the likely cause,
+-- so the player knows it isn't a bug: the game gives addons no map position
+-- inside dungeons and other instances, and some maps have no coordinates.
+function ns.NoPositionText(what)
+    local inInstance = IsInInstance and select(1, IsInInstance())
+    local cause = inInstance and ns.IsUsable(inInstance)
+        and "you're inside a dungeon or other instance, where the game gives addons no map position"
+        or "the game gives addons no map position here (inside dungeons and on some maps without coordinates)"
+    return ("Could not read your position%s: %s."):format(what or "", cause)
+end
+
 local mapContinents = {}
 
 local function GetMapContinent(mapID)
@@ -465,7 +476,7 @@ function ns.RecordNode(name, kind, approx, profession, offset)
     end
     if not mapID then
         if kind ~= "seen" then
-            ns.Print("Could not read your position, so this node was not recorded.")
+            ns.Print(ns.NoPositionText(", so this node was not recorded"))
         end
         return
     end
@@ -637,7 +648,7 @@ function ns.StartZoneRoute(rest)
     minVisits = minVisits or 0
     local mapID, x, y = ns.GetPlayerPosition()
     if not mapID then
-        ns.Print("Could not read your position.")
+        ns.Print(ns.NoPositionText())
         return
     end
     local pool = {}
@@ -727,7 +738,7 @@ function ns.ForgetNearest(kind, seconds)
     kind = kind or ns.ForgetKind()
     local mapID, x, y = ns.GetPlayerPosition()
     if not mapID then
-        ns.Print("Could not read your position.")
+        ns.Print(ns.NoPositionText())
         return
     end
     local node, index = NearestNode(mapID, x, y, FORGET_YARDS, kind)
@@ -840,6 +851,24 @@ local function PrintReport()
         ns.db.navHidden and "hidden" or (ns.db.navLocked and "locked" or "shown")))
 end
 
+-- Where problems are reported. ErrorLog.lua puts its "/glog errors" line
+-- just above the help line that names it.
+ns.ISSUES = "github.com/bizzal70/GatherLog/issues"
+
+-- The short help: what most players use day to day. Everything else is in
+-- "/glog help all", so a new player isn't met with thirty lines of chat.
+local function PrintShortHelp()
+    ns.Print("/glog - open the GatherLog window")
+    ns.Print("/glog route - route through this zone's nodes (/glog route herbs, ore, fish, skins, chests or rares)")
+    ns.Print("/glog skip - skip to the next stop; /glog stop - stop the route")
+    ns.Print("/glog add - record a node where you stand (/glog add herb, fish, skin, chest or rare)")
+    ns.Print("/glog forget - forget the nearest record (type it twice); /glog undo brings it back")
+    ns.Print("/glog hide - hide all pins on both maps, or show them again")
+    ns.Print("/glog quiet - no chat line for every find, or chat lines again")
+    ns.Print("/glog help all - every command")
+    ns.Print("Found a problem? Report it at " .. ns.ISSUES)
+end
+
 local function PrintHelp()
     ns.Print("/glog - open the GatherLog window")
     ns.Print("/glog route - route through one kind of node in this zone: your profession's, or the window's tab")
@@ -870,7 +899,7 @@ local function PrintHelp()
     ns.Print("/glog rares - the banner when a rare turns up, on or off (/glog rares sound for its sound)")
     ns.Print("/glog pin - a map pin on the last rare the banner showed")
     ns.Print("/glog debug - facts for a bug report, and turn on messages about casts and tooltips")
-    ns.Print("Found a problem? Report it at github.com/bizzal70/GatherLog/issues")
+    ns.Print("Found a problem? Report it at " .. ns.ISSUES)
 end
 
 SLASH_GATHERLOG1 = "/glog"
@@ -970,6 +999,7 @@ SlashCmdList.GATHERLOG = function(msg)
         ns.Print("Minimap pins " .. (ns.db.showMinimapPins and "on." or "off."))
     elseif command == "detect" then
         ns.db.minimapDetect = not ns.db.minimapDetect
+        ns.RefreshMinimapPins()
         ns.Print("Recording nodes pointed at on the minimap " .. (ns.db.minimapDetect and "on." or "off."))
     elseif command == "beacon" then
         ns.db.beacon = not ns.db.beacon
@@ -1005,8 +1035,10 @@ SlashCmdList.GATHERLOG = function(msg)
         ns.db.debug = not ns.db.debug
         ns.Print(ns.db.debug and "Debug messages on: casts, tooltips and errors are printed. Type /glog debug again to stop them."
             or "Debug messages off.")
-    else
+    elseif command == "help" and rest:lower() == "all" then
         PrintHelp()
+    else
+        PrintShortHelp()
     end
 end
 

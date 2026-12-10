@@ -83,7 +83,8 @@ The **Options** button in the window, or these commands:
 | `/glog forget` | Forget the nearest record of the kind you are routing (or the window's tab). Type it twice within 10 seconds; `/glog forget herbs` picks the kind |
 | `/glog undo` | Bring back the record you forgot last |
 | `/glog debug` | Facts for a bug report, and messages about what the game reports |
-| `/glog help` | List every command |
+| `/glog help` | The everyday commands |
+| `/glog help all` | List every command |
 
 Export and import are on the Options page. An export is plain text you can keep as a backup or give to a friend; importing never loses anything you already have.
 

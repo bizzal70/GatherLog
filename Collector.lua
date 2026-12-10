@@ -425,7 +425,19 @@ local function AddProfessionNames()
     end
 end
 
-handlers.SKILL_LINES_CHANGED = AddProfessionNames
+-- The names are only read again when the list of professions changed, not
+-- at every skill-up (weapon skills fire this event too).
+local namesKey
+local function AddProfessionNamesOnce()
+    namesKey = ns.ProfessionSetKey()
+    AddProfessionNames()
+end
+
+handlers.SKILL_LINES_CHANGED = function()
+    if ns.ProfessionSetKey() == namesKey then return end
+    ns.professionNameReads = (ns.professionNameReads or 0) + 1   -- for the tests
+    AddProfessionNamesOnce()
+end
 
 function handlers.GET_ITEM_INFO_RECEIVED(itemID)
     local gatherer = itemID and pendingItems[itemID]
@@ -468,7 +480,7 @@ ns.onLogin[#ns.onLogin + 1] = function()
         end
     end
     -- And the professions' and herbs' own names in that language.
-    AddProfessionNames()
+    AddProfessionNamesOnce()
     AddItemNames()
 
     if TooltipDataProcessor and Enum.TooltipDataType and Enum.TooltipDataType.Object then

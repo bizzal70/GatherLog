@@ -82,14 +82,44 @@ function ns.HasProfession(kind)
     return known
 end
 
+-- Which professions this character has, as one short text ("182,186"),
+-- leaving the skill levels out. SKILL_LINES_CHANGED fires for every skill-up,
+-- weapon skills included, so this is what says whether anything that
+-- depends on the list of professions has to be worked out again.
+function ns.ProfessionSetKey()
+    if not GetProfessions or not GetProfessionInfo then return "" end
+    local ok, a, b, c, d, e = pcall(GetProfessions)
+    if not ok then return "" end
+    local parts = {}
+    for _, index in ipairs({ a or false, b or false, c or false, d or false, e or false }) do
+        if index and ns.IsUsable(index) then
+            local got, name, _, _, _, _, _, skillLine = pcall(GetProfessionInfo, index)
+            if got then
+                parts[#parts + 1] = tostring(ns.IsUsable(skillLine) and skillLine or ns.IsUsable(name) and name or index)
+            end
+        end
+    end
+    table.sort(parts)
+    return table.concat(parts, ",")
+end
+
 do
     local watcher = CreateFrame("Frame")
     for _, event in ipairs({ "SKILL_LINES_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_ENTERING_WORLD" }) do
         pcall(watcher.RegisterEvent, watcher, event)
     end
+    local lastKey
     watcher:SetScript("OnEvent", function()
+        -- A skill level may have gone up: read it afresh next time (cheap).
+        skillCacheAt = nil
+        -- The pins only depend on which professions there are, so a weapon
+        -- or profession skill-up no longer redraws both maps.
+        local key = ns.ProfessionSetKey()
+        if key == lastKey then return end
         ns.ForgetProfessions()
         if ns.db then
+            lastKey = key
+            ns.pinRefreshesForSkills = (ns.pinRefreshesForSkills or 0) + 1   -- for the tests
             ns.RefreshPins()
             ns.RefreshMinimapPins()
         end

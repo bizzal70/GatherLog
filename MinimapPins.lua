@@ -132,8 +132,6 @@ local function Update()
     end
 end
 
-ns.RefreshMinimapPins = Update
-
 ---------------------------------------------------------------------------
 -- Recording nodes from the game's own minimap blips
 --
@@ -242,16 +240,38 @@ end
 ns.MinimapPinsUnchanged = Unchanged   -- for the tests
 
 local elapsedTotal = 0
+local function OnUpdate(_, elapsed)
+    -- The tooltip is looked at every frame, so sweeping the cursor
+    -- quickly across a blip still catches it; the pins are redrawn
+    -- ten times a second.
+    CheckMinimapTooltip()
+    if not ns.db.showMinimapPins then return end
+    elapsedTotal = elapsedTotal + elapsed
+    if elapsedTotal < 0.1 then return end
+    elapsedTotal = 0
+    if Unchanged() then return end
+    Update()
+end
+
+-- The per-frame work only runs while there is something to do: pins to
+-- draw, or blips to record. With both off it is switched off entirely.
+-- (While the minimap itself is hidden the game doesn't run it at all,
+-- since the holder is the minimap's child.)
+local loggedIn = false
+local function Watch()
+    if not loggedIn then return end
+    local wanted = (ns.db.showMinimapPins or ns.db.minimapDetect) and true or false
+    holder:SetScript("OnUpdate", wanted and OnUpdate or nil)
+    ns.minimapWatching = wanted   -- for the tests
+end
+
+-- A settings change redraws the pins and decides whether to keep watching.
+ns.RefreshMinimapPins = function()
+    Update()
+    Watch()
+end
+
 ns.onLogin[#ns.onLogin + 1] = function()
-    holder:SetScript("OnUpdate", function(_, elapsed)
-        -- The tooltip is looked at every frame, so sweeping the cursor
-        -- quickly across a blip still catches it; the pins are redrawn
-        -- ten times a second.
-        CheckMinimapTooltip()
-        elapsedTotal = elapsedTotal + elapsed
-        if elapsedTotal < 0.1 then return end
-        elapsedTotal = 0
-        if Unchanged() then return end
-        Update()
-    end)
+    loggedIn = true
+    Watch()
 end
