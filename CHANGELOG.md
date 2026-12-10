@@ -1,5 +1,11 @@
 # GatherLog
 
+## 0.30.1
+
+- Under the hood: the shared controller files (PadClose.lua, DPad.lua) are now the same in every addon of the suite.
+- Under the hood: README's "More from this author" list refreshed (handhelds like the Legion Go, current descriptions).
+- Under the hood: when something inside the addon goes wrong, the error log keeps every answer the code was giving back (a function returning a gap, like 1, nil, 3, lost the 3).
+
 ## 0.30.0
 
 - **A shorter `/glog help`:** it lists the seven everyday commands (open, route, skip/stop, add, forget/undo, hide, quiet). `/glog help all` lists every command.
