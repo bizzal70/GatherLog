@@ -868,6 +868,7 @@ local function PrintHelp()
     ns.Print("/glog tomtom - TomTom's arrow along routes too, when TomTom is installed (on or off)")
     ns.Print("/glog banner - finds in a small banner, or in chat")
     ns.Print("/glog rares - the banner when a rare turns up, on or off (/glog rares sound for its sound)")
+    ns.Print("/glog pin - a map pin on the last rare the banner showed")
     ns.Print("/glog debug - facts for a bug report, and turn on messages about casts and tooltips")
     ns.Print("Found a problem? Report it at github.com/bizzal70/GatherLog/issues")
 end
@@ -928,6 +929,8 @@ SlashCmdList.GATHERLOG = function(msg)
             ns.Print(ns.db.rareAlert and "A banner announces rares as they turn up. /glog rares sound turns its sound off or on."
                 or "No banner for rares. Type /glog rares to have it back.")
         end
+    elseif command == "pin" then
+        ns.PinLastRare()
     elseif command == "stats" then
         PrintStats()
     elseif command == "version" then

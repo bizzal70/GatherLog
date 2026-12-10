@@ -1380,6 +1380,60 @@ do
     UNITS.target = nil
 end
 
+-- 0.29.0: pinning the rare without a mouse: a key binding and /glog pin,
+-- and the banner names them when a controller is in use.
+do
+    local realTime = time
+    local clock = realTime() + 100000
+    time = function() return clock end
+    local mapID = 1
+    -- A copy of its own, so the slash command and the key are this one's.
+    local ns = LoadAddon(ADDON_DIR, "GatherLog")
+    Fire("ADDON_LOADED", "GatherLog")
+    ns.db.rareAlert = true
+    WAYPOINT = nil
+    -- With the mouse: no extra line.
+    InputUtil = { IsGamepadUIEnabled = function() return false end }
+    ns.RareSpotted("Rhahk'Zor", mapID, 0.3, 0.3)
+    local GatherLogRareBanner = ns.RareBanner()
+    check(not GatherLogRareBanner.hint:IsShown(), "with the mouse the banner has no key line (a click pins it)")
+    -- With a controller and no key set: how to pin it.
+    InputUtil = { IsGamepadUIEnabled = function() return true end }
+    ns.RareSpotted("Mor'Ladim", mapID, 0.3, 0.3)
+    local hint = GatherLogRareBanner.hint:GetText()
+    check(GatherLogRareBanner.hint:IsShown() and hint:find("/glog pin", 1, true) and hint:find("Pin the last rare on the map", 1, true),
+        "with a controller the banner says how to pin it: " .. hint)
+    -- With a key set: that key.
+    GetBindingKey = function(action) if action == "GATHERLOG_PINRARE" then return "PADRSHOULDER" end end
+    GetBindingText = function(key) return key == "PADRSHOULDER" and "RB" or key end
+    ns.RareSpotted("Foulmane", mapID, 0.3, 0.3)
+    hint = GatherLogRareBanner.hint:GetText()
+    check(hint == "Press RB to pin it on the map", "and names the key once one is set: " .. hint)
+    -- The key (and /glog pin) puts the pin on it and says so.
+    GatherLog_PinRare()
+    check(WAYPOINT ~= nil and WAYPOINT[2] == 0.3 and not GatherLogRareBanner:IsShown(), "the key pins the last rare and closes the banner")
+    check(tostring(PRINTED[#PRINTED]):find("Map pin on Foulmane", 1, true), "and says so in chat: " .. tostring(PRINTED[#PRINTED]))
+    check(BINDING_NAME_GATHERLOG_PINRARE == "Pin the last rare on the map", "the binding is named in Key Bindings")
+    local h = assert(io.open(ADDON_DIR .. "/Bindings.xml", "r")); local xml = h:read("*a"); h:close()
+    check(xml:find('name="GATHERLOG_PINRARE"', 1, true) and xml:find("GatherLog_PinRare()", 1, true), "Bindings.xml lists it")
+    WAYPOINT = nil
+    SlashCmdList.GATHERLOG("pin")
+    check(WAYPOINT ~= nil, "/glog pin does the same")
+    -- A rare seen only by its nameplate has no spot to pin.
+    WAYPOINT = nil
+    ns.RareSpotted("Sarkoth", mapID)
+    SlashCmdList.GATHERLOG("pin")
+    check(WAYPOINT == nil and tostring(PRINTED[#PRINTED]):find("exactly where Sarkoth is", 1, true),
+        "with no exact spot it says why there's no pin: " .. tostring(PRINTED[#PRINTED]))
+    -- Long after, there's nothing to pin.
+    clock = clock + 11 * 60
+    SlashCmdList.GATHERLOG("pin")
+    check(WAYPOINT == nil and tostring(PRINTED[#PRINTED]):find("No rare to pin", 1, true), "ten minutes on, nothing to pin: " .. tostring(PRINTED[#PRINTED]))
+    InputUtil, GetBindingKey, GetBindingText = nil, nil, nil
+    time = realTime
+    WAYPOINT = nil
+end
+
 -- 0.25.0: a route carries on across a /reload.
 do
     local realTime = time

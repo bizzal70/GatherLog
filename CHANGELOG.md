@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.29.0
+
+- **Pin a rare on the map without a mouse:** a new key binding, **Pin the last rare on the map** (Key Bindings, AddOns, GatherLog), and `/glog pin` put a map pin on the last rare the banner showed, up to 10 minutes later. Chat says it's pinned, or why it couldn't be.
+- **With a controller, the rare banner says how:** it names your key ("Press RB to pin it on the map"), or how to set one.
+
 ## 0.28.6
 
 - **Its page in the game's Options > AddOns is back:** the game refused to place the page's button (an error at every login), so the page wasn't listed. Fixed.

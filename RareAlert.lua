@@ -5,8 +5,9 @@ local addonName, ns = ...
 -- top of the screen names it, says how far and which way when the game
 -- gives its position, and what GatherLog knows from before (when it was
 -- last seen and how often it was killed), with a sound. Clicking the
--- banner puts a map pin on the rare. Each rare is announced once every
--- few minutes, not on every sighting.
+-- banner puts a map pin on the rare; so do a key binding and /glog pin,
+-- for a controller, where there's no pointer to click with. Each rare is
+-- announced once every few minutes, not on every sighting.
 
 local REPEAT_SECONDS = 5 * 60
 local SHOW_SECONDS = 10
@@ -16,6 +17,8 @@ local DIRECTIONS = { "north", "north-east", "east", "south-east", "south", "sout
 local announced = {}       -- name -> time it was last announced
 local banner
 local pinTarget            -- { mapID, x, y } for a click on the banner
+local lastRare             -- { name, at, where = pinTarget }: for /glog pin and its key
+local PIN_MINUTES = 10     -- after this, the rare has likely moved or died
 
 -- What GatherLog knew about this rare before now: the record nearest the
 -- player with that name on this map, if any.
@@ -99,6 +102,10 @@ local function CreateBanner()
     banner.second:SetPoint("TOP", banner.first, "BOTTOM", 0, -3)
     banner.third = banner:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     banner.third:SetPoint("TOP", banner.second, "BOTTOM", 0, -3)
+    -- With a controller: how to pin it without a pointer.
+    banner.hint = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    banner.hint:SetPoint("TOP", banner.third, "BOTTOM", 0, -3)
+    banner.hint:SetTextColor(1, 0.82, 0)
     banner:RegisterForClicks("AnyUp")
     banner:SetScript("OnClick", function(self)
         ns.PinRare()
@@ -124,6 +131,56 @@ function ns.PinRare()
     return ok
 end
 
+-- Whether a controller is what's being used (the gamepad UI is on).
+local function UsingController()
+    local pad = ns.DPad
+    return pad and pad.PadUI and pad.PadUI() and true or false
+end
+
+-- The banner's controller line: which key pins the rare, or how to get one.
+function ns.RarePinHint()
+    if not pinTarget or not UsingController() then return nil end
+    local key = GetBindingKey and GetBindingKey("GATHERLOG_PINRARE")
+    if key then
+        local name = GetBindingText and GetBindingText(key, "KEY_") or key
+        return ("Press %s to pin it on the map"):format(name)
+    end
+    return 'Pin it: /glog pin, or a key for "Pin the last rare on the map"'
+end
+
+-- /glog pin and its key: a map pin on the last rare, with a word in chat
+-- either way.
+function ns.PinLastRare()
+    local print = ns.Print or print
+    if not lastRare or time() - lastRare.at > PIN_MINUTES * 60 then
+        print("No rare to pin: none has turned up in the last " .. PIN_MINUTES .. " minutes.")
+        return false
+    end
+    if not lastRare.where then
+        print(("The game didn't say exactly where %s is, so there's no spot to pin."):format(lastRare.name))
+        return false
+    end
+    if ns.GetRoute and ns.GetRoute() then
+        print("A route is using the map pin. Type /glog stop first, then /glog pin.")
+        return false
+    end
+    local saved = pinTarget
+    pinTarget = lastRare.where
+    local ok = ns.PinRare()
+    pinTarget = saved
+    if ok then
+        if banner then banner:Hide() end
+        print(("Map pin on %s."):format(lastRare.name))
+    else
+        print("The game wouldn't place a map pin here.")
+    end
+    return ok
+end
+
+-- For the key binding (Bindings.xml).
+function GatherLog_PinRare() ns.PinLastRare() end
+BINDING_NAME_GATHERLOG_PINRARE = "Pin the last rare on the map"
+
 -- Called by Kinds\Rares.lua before the sighting is recorded. x and y are
 -- given when the game said exactly where the rare is.
 function ns.RareSpotted(name, mapID, x, y, level, elite)
@@ -137,6 +194,11 @@ function ns.RareSpotted(name, mapID, x, y, level, elite)
     banner.second:SetText(second)
     banner.third:SetText(third)
     pinTarget = x and { mapID, x, y } or nil
+    lastRare = { name = name, at = now, where = pinTarget }
+    local hint = ns.RarePinHint()
+    banner.hint:SetText(hint or "")
+    banner.hint:SetShown(hint ~= nil)
+    banner:SetHeight(hint and 80 or 64)
     banner.shownAt = now
     banner:Show()
     if ns.db.rareSound and PlaySound then pcall(PlaySound, ALERT_SOUND, "Master") end

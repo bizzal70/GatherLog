@@ -14,4 +14,7 @@
     <Binding name="GATHERLOG_TOGGLEPINS" category="ADDONS">
         GatherLog_TogglePins()
     </Binding>
+    <Binding name="GATHERLOG_PINRARE" category="ADDONS">
+        GatherLog_PinRare()
+    </Binding>
 </Bindings>

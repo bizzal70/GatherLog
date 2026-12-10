@@ -51,7 +51,7 @@ Each node you gather or find ("New node: Copper Vein in Elwynn Forest", "Peacebl
 
 ## Rare alert
 
-When a living rare creature turns up (its marker on the minimap, its nameplate, or you mouse over or target it), a banner at the top of the screen names it, says how far away and which way it is when the game gives its position, and what GatherLog knows from before: when it was last seen and how often it was killed. A sound plays with it. Click the banner for a map pin on the rare. Each rare is announced once every few minutes. Turn the banner or its sound off under RARE ALERT in the options, or with `/glog rares` and `/glog rares sound`.
+When a living rare creature turns up (its marker on the minimap, its nameplate, or you mouse over or target it), a banner at the top of the screen names it, says how far away and which way it is when the game gives its position, and what GatherLog knows from before: when it was last seen and how often it was killed. A sound plays with it. Click the banner for a map pin on the rare; with a controller, press the key you set for **Pin the last rare on the map** (the banner names it), or type `/glog pin`. Each rare is announced once every few minutes. Turn the banner or its sound off under RARE ALERT in the options, or with `/glog rares` and `/glog rares sound`.
 
 ## Getting between zones
 
@@ -72,6 +72,7 @@ The **Options** button in the window, or these commands:
 | `/glog quiet` | No chat line for every node you gather or find (errors still show), or have them back |
 | `/glog banner` | Finds in a small banner (the default), or in chat |
 | `/glog rares` | The banner when a rare turns up on or off (`/glog rares sound` for its sound) |
+| `/glog pin` | A map pin on the last rare the banner showed (also a key binding, for a controller) |
 | `/glog show ore` (or `herb`, `fish`, `skin`, `chest`, `rare`) | Show or hide one kind of pin |
 | `/glog mine` | Show pins only for this character's professions (the default; chests and rares always show), or for everything |
 | `/glog hide` | Hide every pin on both maps, or show them again (also the **Hide pins** button, right-click on the minimap button, or a key binding) |
@@ -123,7 +124,7 @@ Everything is saved on your own computer, in the game's saved-settings folder, a
 
 With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. GatherLog never uses A, X or Y.
 
-Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route** and **Hide or show all pins**. Put them on controller buttons or keys as you like.
+Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route**, **Hide or show all pins** and **Pin the last rare on the map**. Put them on controller buttons or keys as you like.
 
 ## Other languages
 
