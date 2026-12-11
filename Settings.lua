@@ -287,7 +287,8 @@ local function CreatePanel(window, topOffset)
     UI.Fill(panel, 0.05, 0.05, 0.06, 1)
     panel:SetScript("OnHide", ResetDeleteButton)
 
-    local left, right, top, line = 24, 380, -20, 24
+    -- The left column has the most rows, so they sit a little closer.
+    local left, right, top, line = 24, 380, -20, 22
 
     local mapsHeading = UI.Heading(panel, "SHOW ON THE MAPS")
     mapsHeading:SetPoint("TOPLEFT", left, top)
@@ -300,6 +301,12 @@ local function CreatePanel(window, topOffset)
         function() return ns.db.showPins end, function(v) ns.db.showPins = v end), left)
     Place(CreateCheckbox(panel, "Pins on the minimap",
         function() return ns.db.showMinimapPins end, function(v) ns.db.showMinimapPins = v end), left)
+    -- Your own map notes (Notes.lua), in their pins' cream colour.
+    local nr, ng, nb = unpack(ns.NOTE_COLOR)
+    Place(CreateCheckbox(panel, "Map notes on the world map",
+        function() return ns.db.showMapNotes ~= false end, function(v) ns.db.showMapNotes = v end, nr, ng, nb), left)
+    Place(CreateCheckbox(panel, "Map notes on the minimap",
+        function() return ns.db.showMinimapNotes ~= false end, function(v) ns.db.showMinimapNotes = v end, nr, ng, nb), left)
     Place(CreateCheckbox(panel, "Only my professions' nodes",
         function() return ns.db.onlyMyProfessions end, function(v) ns.db.onlyMyProfessions = v end), left)
     y = y - 8
@@ -328,6 +335,7 @@ local function CreatePanel(window, topOffset)
     local guideHeading = UI.Heading(panel, "GUIDANCE AND RECORDING")
     guideHeading:SetPoint("TOPLEFT", right, top)
     y = top - 22
+    line = 24
     Place(CreateCheckbox(panel, "In-world marker on the next stop",
         function() return ns.db.beacon end, function(v) ns.db.beacon = v end), right)
     Place(CreateCheckbox(panel, "TomTom's arrow too, when it's installed",

@@ -74,6 +74,15 @@ Everything below, unless marked verified, comes from community sources during th
 - https://github.com/Thunderz96/forever-addon-kit (MIT; captured API baseline in `data/forever_api.json`)
 - World sightings (0.18.0): tooltip hovers and the interact highlight (`PLAYER_SOFT_INTERACT_CHANGED`, name from `UnitName("softinteract")` when `UnitGUID` starts with `GameObject`) both go through `Sight` in `Collector.lua`, filtered by `ns.NotedRecently` at the player's position. A skill error falls back to the highlighted object when no tooltip is up. The interact highlight is unverified in game; `/glog debug` prints `interact highlight: ...` when it fires.
 
+## 0.31.0 map notes (2026-12-10)
+
+- `Notes.lua` (after Settings.lua in the TOC): `db.notes` is a flat list of `{ map, x, y, text, by, at, edited }` (account-wide; no layout change). `ns.AddNote/EditNote/DeleteNote/UndoDeleteNote` (one step, session only), `ns.NotesByZone()` (current zone, then by distance via `ns.GetPlayerPositionOnMap`, other continents last by name; nearest note first). Every change goes through `ns.NotesChanged()` (redraws both maps and the page, bumps `ns.notesRevision`).
+- The text box `GatherLogNoteDialog` (UISpecialFrames + `ns.CloseWithPadB`, Save is `DPad.Go` rank 1); focus is set on the next frame so a key binding's letter isn't typed into it. `/glog note <text>` adds at once; no text, the key `GATHERLOG_ADDNOTE` or the page's button open the box.
+- The Notes page is laid over the window's lists like the options page (`page.padCover`; `window.padBack` shuts it first). Its rows sit in a ScrollFrame; each button column is a `padList` with `Reveal`, so the D-pad walks and scrolls the list (DPad.lua `NextRow`).
+- Guide: `ns.GuideTo(map, x, y, title, note)` in Navigator.lua is a one-stop route of kind `"note"` whose stop carries `.note`; reaching it stops the route; it is not saved for resume; `ns.ForgetKind` and `/glog debug` skip/name it.
+- Pins: own pools on both maps (`notePin`, never `node`/`minimapPin`), square, `ns.NOTE_COLOR`; settings `showMapNotes`, `showMinimapNotes`, plus `hidePins`. The minimap keeps watching while notes are to be drawn.
+- Alt-click: a see-through frame of GatherLog's over the map canvas (`ns.noteCatcher`) takes the mouse only while Alt is held; position from `WorldMapFrame:GetNormalizedCursorPosition()` (read only) or the overlay's rect. Nothing of the game's map is hooked or written. Controller placement on the world map was skipped: the gamepad map cursor's position isn't known to be readable on Forever.
+
 ## 0.26.1 other languages (2026-11-28)
 
 - Union, never replace: the English words in `Kinds\` stay; localized names are only added, and on an English client nothing changes. All of it is unverified on Forever (the IDs are the original game's).

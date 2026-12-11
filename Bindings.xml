@@ -17,4 +17,7 @@
     <Binding name="GATHERLOG_PINRARE" category="ADDONS">
         GatherLog_PinRare()
     </Binding>
+    <Binding name="GATHERLOG_ADDNOTE" category="ADDONS">
+        GatherLog_AddNote()
+    </Binding>
 </Bindings>

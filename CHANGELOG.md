@@ -1,5 +1,14 @@
 # GatherLog
 
+## 0.31.0
+
+- **Map notes:** your own labelled spots on the world map and the minimap ("Rare spawns here", "Hidden cave entrance", "Buy ammo"). Every character on your account sees them; the tooltip says which character made a note and when.
+  - **Add one where you stand:** `/glog note Buy ammo`, the new **Add a map note here** key (Key Bindings, AddOns, GatherLog), or **Add a note here** on the window's new **Notes** page. Without text, a small box opens with "Note" filled in: Enter saves, Escape cancels. With a controller: A on the box to type, Y saves, B cancels.
+  - **Add one anywhere on the world map:** hold Alt and click the spot.
+  - **The Notes page** (the **Notes** button in the window, or `/glog notes`) lists them by zone, the zone you're in first and the nearest first. **Guide me** points the route panel's arrow at a note (across zones too) and stops when you get there; **Change** edits its text; **Delete** asks once more first, and **Undo delete** (or `/glog notes undo`) brings it back. The D-pad moves up and down the list; B goes back to the lists.
+  - **Cream square pins**, so a note never looks like a find. Two new rows in the options, **Map notes on the world map** and **Map notes on the minimap**, switch them off; **Hide pins** hides them along with everything else.
+- `/glog help` lists `/glog note` and `/glog notes`.
+
 ## 0.30.1
 
 - Under the hood: the shared controller files (PadClose.lua, DPad.lua) are now the same in every addon of the suite.

@@ -53,6 +53,15 @@ Each node you gather or find ("New node: Copper Vein in Elwynn Forest", "Peacebl
 
 When a living rare creature turns up (its marker on the minimap, its nameplate, or you mouse over or target it), a banner at the top of the screen names it, says how far away and which way it is when the game gives its position, and what GatherLog knows from before: when it was last seen and how often it was killed. A sound plays with it. Click the banner for a map pin on the rare; with a controller, press the key you set for **Pin the last rare on the map** (the banner names it), or type `/glog pin`. Each rare is announced once every few minutes. Turn the banner or its sound off under RARE ALERT in the options, or with `/glog rares` and `/glog rares sound`.
 
+## Map notes
+
+Your own labelled spots on the world map and the minimap: "Rare spawns here", "Hidden cave entrance", "Buy ammo". Every character on your account sees every note, and its tooltip says which character made it and when.
+
+- **Add one where you stand:** `/glog note Rare spawns here`, or the **Add a map note here** key (Key Bindings, AddOns, GatherLog), or **Add a note here** on the window's **Notes** page. Without text, a small box opens with "Note" filled in: type over it and press Enter to save, Escape to cancel. With a controller, press A on the box to type, Y to save and B to cancel.
+- **Add one anywhere on the world map:** hold Alt and click the spot (on a zone's map, not a continent's).
+- **See them:** cream square pins on the world map and the minimap. Untick **Map notes on the world map** or **Map notes on the minimap** in the options to hide them; **Hide pins** hides them with everything else.
+- **Manage them:** the **Notes** button in the window (or `/glog notes`) lists them by zone, the zone you're in first, nearest first. Each has **Guide me** (the route panel's arrow points you there, across zones too, and stops when you arrive), **Change** (its text) and **Delete** (press twice; **Undo delete** or `/glog notes undo` brings the last one back). With a controller the D-pad moves up and down the list, B goes back.
+
 ## Getting between zones
 
 As you play it also records flight masters (when you open a flight map), the places you walk from one zone into another, and transports such as boats. A route to another zone then comes with steps: go to this flight master, fly there, cross here.
@@ -73,6 +82,8 @@ The **Options** button in the window, or these commands:
 | `/glog banner` | Finds in a small banner (the default), or in chat |
 | `/glog rares` | The banner when a rare turns up on or off (`/glog rares sound` for its sound) |
 | `/glog pin` | A map pin on the last rare the banner showed (also a key binding, for a controller) |
+| `/glog note Buy ammo` | A map note where you stand; `/glog note` alone opens a box to type it in (also a key binding) |
+| `/glog notes` | Your map notes, by zone: guide to one, change it or delete it. `/glog notes undo` brings back the last one deleted |
 | `/glog show ore` (or `herb`, `fish`, `skin`, `chest`, `rare`) | Show or hide one kind of pin |
 | `/glog mine` | Show pins only for this character's professions (the default; chests and rares always show), or for everything |
 | `/glog hide` | Hide every pin on both maps, or show them again (also the **Hide pins** button, right-click on the minimap button, or a key binding) |
@@ -116,6 +127,7 @@ If one of these does not work for you, `/glog debug` prints the facts needed for
 - **Minimap blips are not read automatically.** The game does not tell addons where its tracking blips are, so you have to point at one for it to be recorded. Herbs are recognised by name (the classic herbs are built in; a herb new to Forever is learned the first time you pick it).
 - **Combat.** The game restricts what addons may read during combat; a record that cannot be made is skipped.
 - **Square minimaps** are not supported; pins assume a round one.
+- **Map notes** are not part of Export and Import yet, and there is no way to drop one on the world map with a controller (only Alt-click with a mouse); add it where you stand instead.
 
 ## Your data
 
@@ -123,9 +135,9 @@ Everything is saved on your own computer, in the game's saved-settings folder, a
 
 ## Controller and key bindings
 
-With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. GatherLog never uses A, X or Y.
+With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. On the window's Notes page, B goes back to the lists first. Y presses the main button where one shows a Y: **Import**, **Save** in the map note box, and **Add a note here** on the Notes page.
 
-Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route**, **Hide or show all pins** and **Pin the last rare on the map**. Put them on controller buttons or keys as you like.
+Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route**, **Hide or show all pins**, **Pin the last rare on the map** and **Add a map note here**. Put them on controller buttons or keys as you like.
 
 ## Other languages
 

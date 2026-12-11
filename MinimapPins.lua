@@ -68,21 +68,62 @@ local function Rotation()
     return 0, 1
 end
 
-local function Update()
-    local used = 0
-    local mapID, px, py = ns.GetPlayerPosition()
+-- Map notes (Notes.lua) have their own pins: square, cream, and marked
+-- notePin (not minimapPin), so the blip recorder below leaves their
+-- tooltips alone and they never count as nodes.
+local notePins = {}
+local NOTE_SIZE = 9
 
-    if ns.db.showMinimapPins and mapID then
+local function AcquireNotePin(index)
+    local pin = notePins[index]
+    if not pin then
+        pin = CreateFrame("Frame", nil, holder)
+        pin.minimapNote = true   -- for the tests: which map it's on
+        local rim = pin:CreateTexture(nil, "BACKGROUND")
+        rim:SetAllPoints()
+        rim:SetColorTexture(0, 0, 0, 0.95)
+        pin.texture = pin:CreateTexture(nil, "ARTWORK")
+        pin.texture:SetPoint("TOPLEFT", 1.5, -1.5)
+        pin.texture:SetPoint("BOTTOMRIGHT", -1.5, 1.5)
+        pin.texture:SetColorTexture(unpack(ns.NOTE_COLOR))
+        pin:SetScript("OnEnter", function(self)
+            if self.notePin then ns.ShowNoteTooltip(self, self.notePin, "ANCHOR_LEFT") end
+        end)
+        pin:SetScript("OnLeave", PinOnLeave)
+        if pin.SetMouseClickEnabled then
+            pin:SetMouseClickEnabled(false)
+        end
+        notePins[index] = pin
+    end
+    return pin
+end
+
+-- Whether the minimap has notes to draw at all.
+local function NotesWanted()
+    return ns.db.showMinimapNotes ~= false and not ns.db.hidePins and ns.db.notes ~= nil and #ns.db.notes > 0
+end
+
+local function Update()
+    local used, usedNotes = 0, 0
+    local mapID, px, py = ns.GetPlayerPosition()
+    local showNodes, showNotes = ns.db.showMinimapPins and true or false, NotesWanted()
+
+    if mapID and (showNodes or showNotes) then
         local halfWidth = Minimap:GetWidth() / 2
         local pixelsPerYard = halfWidth / ViewRadius()
         local edge = halfWidth - EDGE_INSET
         local sinF, cosF = Rotation()
 
-        local function Place(node, east, south, isTarget)
+        -- East and south yards from the player to minimap pixels.
+        local function ToMinimap(east, south)
             local north = -south
             local x = (east * cosF + north * sinF) * pixelsPerYard
             local y = (north * cosF - east * sinF) * pixelsPerYard
-            local length = math.sqrt(x * x + y * y)
+            return x, y, math.sqrt(x * x + y * y)
+        end
+
+        local function Place(node, east, south, isTarget)
+            local x, y, length = ToMinimap(east, south)
             if length > edge then
                 -- Out of range: only the route's next stop stays, pinned to
                 -- the rim in its direction.
@@ -107,28 +148,54 @@ local function Update()
         -- The next stop, or the next step of the trip to the route's zone.
         local routeMap, target = ns.GetGuideTarget()
 
-        for _, node in ipairs(ns.db.nodes[mapID] or {}) do
-            if node ~= target and ns.IsKindShown(node) then
-                local _, east, south = ns.Distance(mapID, px, py, node.x, node.y)
-                Place(node, east, south, false)
+        if showNotes then
+            for _, note in ipairs(ns.NotesOnMap(mapID)) do
+                -- The note being guided to is drawn as the route's target
+                -- below (when node pins are on), not twice.
+                if not (showNodes and target and target.note == note) then
+                    local _, east, south = ns.Distance(mapID, px, py, note.x, note.y)
+                    local x, y, length = ToMinimap(east, south)
+                    if length <= edge then
+                        usedNotes = usedNotes + 1
+                        local pin = AcquireNotePin(usedNotes)
+                        pin.notePin = note
+                        pin:SetSize(NOTE_SIZE, NOTE_SIZE)
+                        pin:ClearAllPoints()
+                        pin:SetPoint("CENTER", Minimap, "CENTER", x, y)
+                        pin:Show()
+                    end
+                end
             end
         end
 
-        -- Drawn last so it sits on top. It may be in another zone.
-        if target then
-            local tx, ty = px, py
-            if routeMap ~= mapID then
-                tx, ty = ns.GetPlayerPositionOnMap(routeMap)
+        if showNodes then
+            for _, node in ipairs(ns.db.nodes[mapID] or {}) do
+                if node ~= target and ns.IsKindShown(node) then
+                    local _, east, south = ns.Distance(mapID, px, py, node.x, node.y)
+                    Place(node, east, south, false)
+                end
             end
-            if tx then
-                local _, east, south = ns.Distance(routeMap, tx, ty, target.x, target.y)
-                Place(target, east, south, true)
+
+            -- Drawn last so it sits on top. It may be in another zone.
+            if target then
+                local tx, ty = px, py
+                if routeMap ~= mapID then
+                    tx, ty = ns.GetPlayerPositionOnMap(routeMap)
+                end
+                if tx then
+                    local _, east, south = ns.Distance(routeMap, tx, ty, target.x, target.y)
+                    Place(target, east, south, true)
+                end
             end
         end
     end
 
     for index = used + 1, #pins do
         pins[index]:Hide()
+    end
+    for index = usedNotes + 1, #notePins do
+        notePins[index]:Hide()
+        notePins[index].notePin = nil
     end
 end
 
@@ -181,7 +248,7 @@ local function CheckMinimapTooltip()
     end
     -- Our own pins and button put up tooltips over the minimap too.
     local owner = GameTooltip:GetOwner()
-    if owner and (owner.minimapPin or owner == GatherLogMinimapButton) then return end
+    if owner and (owner.minimapPin or owner.notePin or owner == GatherLogMinimapButton) then return end
 
     local text = GameTooltipTextLeft1:GetText()
     if not ns.IsUsable(text) then
@@ -229,8 +296,9 @@ local function Unchanged()
     if not ns.IsUsable(facing) then facing = 0 end
     local _, target = ns.GetGuideTarget()
     local nodes = mapID and ns.db.nodes[mapID]
-    local key = ("%s:%s:%s:%.3f:%s:%s:%s:%s"):format(tostring(mapID), tostring(px), tostring(py), facing,
-        tostring(ViewRadius()), tostring(target), nodes and #nodes or 0, tostring(ns.db.showMinimapPins))
+    local key = ("%s:%s:%s:%.3f:%s:%s:%s:%s:%s:%s"):format(tostring(mapID), tostring(px), tostring(py), facing,
+        tostring(ViewRadius()), tostring(target), nodes and #nodes or 0, tostring(ns.db.showMinimapPins),
+        tostring(NotesWanted()), tostring(ns.notesRevision or 0))
     local now = GetTime()
     if key == lastKey and now - lastDrawn < 2 then return true end
     lastKey, lastDrawn = key, now
@@ -245,7 +313,7 @@ local function OnUpdate(_, elapsed)
     -- quickly across a blip still catches it; the pins are redrawn
     -- ten times a second.
     CheckMinimapTooltip()
-    if not ns.db.showMinimapPins then return end
+    if not (ns.db.showMinimapPins or NotesWanted()) then return end
     elapsedTotal = elapsedTotal + elapsed
     if elapsedTotal < 0.1 then return end
     elapsedTotal = 0
@@ -254,13 +322,14 @@ local function OnUpdate(_, elapsed)
 end
 
 -- The per-frame work only runs while there is something to do: pins to
--- draw, or blips to record. With both off it is switched off entirely.
+-- draw (nodes, or map notes), or blips to record. With all of them off it
+-- is switched off entirely.
 -- (While the minimap itself is hidden the game doesn't run it at all,
 -- since the holder is the minimap's child.)
 local loggedIn = false
 local function Watch()
     if not loggedIn then return end
-    local wanted = (ns.db.showMinimapPins or ns.db.minimapDetect) and true or false
+    local wanted = (ns.db.showMinimapPins or ns.db.minimapDetect or NotesWanted()) and true or false
     holder:SetScript("OnUpdate", wanted and OnUpdate or nil)
     ns.minimapWatching = wanted   -- for the tests
 end

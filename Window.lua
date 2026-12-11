@@ -15,7 +15,7 @@ local Num, Click, CreateButton, CreateList = UI.Num, UI.Click, UI.CreateButton, 
 local ACCENT_R, ACCENT_G, ACCENT_B = unpack(UI.ACCENT)
 
 local window, typeList, zoneList, contextLabel, statsLabel, emptyText
-local skillLabel, optionsButton, pinsButton
+local skillLabel, optionsButton, pinsButton, notesButton
 local summaryTitle, summaryDetail, startButton, mapButton, stopButton
 local zoneHeading
 local tabs = {}
@@ -459,6 +459,20 @@ local function CreateCloseButton(parent)
     return close
 end
 
+-- Opens or shuts the map notes page; the options page goes while it's up.
+local function SetNotesOpen(open)
+    if not window then return end
+    if open then
+        ns.HideSettings()
+        optionsButton.label:SetText("Options")
+        ns.ShowNotesPage(window, HEADER_HEIGHT + 1, WIDTH - 2, HEIGHT - HEADER_HEIGHT - 2)
+    elseif ns.IsNotesPageShown() then
+        ns.HideNotesPage()
+        Refresh()
+    end
+    notesButton.label:SetText(open and "Back" or "Notes")
+end
+
 local function CreateWindow()
     window = CreateFrame("Frame", "GatherLogWindow", UIParent)
     window:SetSize(WIDTH, HEIGHT)
@@ -522,6 +536,7 @@ local function CreateWindow()
     local close = CreateCloseButton(header)
     -- Opens the options page over the lists, and reads "Back" while it is up.
     optionsButton = CreateButton(header, "Options", 76, false, function()
+        SetNotesOpen(false)
         local open = ns.ToggleSettings(window, HEADER_HEIGHT + 1)
         optionsButton.label:SetText(open and "Back" or "Options")
     end)
@@ -534,8 +549,23 @@ local function CreateWindow()
     pinsButton:SetHeight(24)
     pinsButton:SetPoint("RIGHT", optionsButton, "LEFT", -4, 0)
     ns.OnPinsToggled(function(hidden) pinsButton.label:SetText(hidden and "Show pins" or "Hide pins") end)
+    -- The map notes page (Notes.lua), over the lists like the options page;
+    -- reads "Back" while it is up.
+    notesButton = CreateButton(header, "Notes", 70, false, function()
+        SetNotesOpen(not ns.IsNotesPageShown())
+    end)
+    notesButton:SetHeight(24)
+    notesButton:SetPoint("RIGHT", pinsButton, "LEFT", -4, 0)
+    -- With a controller, B shuts the notes page first, then the window.
+    window.padBack = function()
+        if ns.IsNotesPageShown() then
+            SetNotesOpen(false)
+            return true
+        end
+        return false
+    end
     contextLabel = Label(header, "GameFontHighlight", "RIGHT")
-    contextLabel:SetPoint("RIGHT", pinsButton, "LEFT", -10, 0)
+    contextLabel:SetPoint("RIGHT", notesButton, "LEFT", -10, 0)
 
     -- A one-line count of what the account has learned so far.
     local stats = CreateFrame("Frame", nil, window)
@@ -622,9 +652,16 @@ function ns.ToggleWindow()
     else
         ns.HideSettings()
         optionsButton.label:SetText("Options")
+        SetNotesOpen(false)
         Refresh()
         window:Show()
     end
+end
+
+-- Opens the window on its map notes page (/glog notes).
+function ns.OpenNotes()
+    if not (window and window:IsShown()) then ns.ToggleWindow() end
+    SetNotesOpen(true)
 end
 
 -- Which tab is open: "ore", "herb", "fish", "skin", "chest" or "rare".
@@ -649,6 +686,7 @@ end
 -- Opens the window with its options page showing.
 function ns.ShowOptionsPage()
     if not (window and window:IsShown()) then ns.ToggleWindow() end
+    SetNotesOpen(false)
     if ns.ToggleSettings(window, HEADER_HEIGHT + 1) then
         optionsButton.label:SetText("Back")
     else

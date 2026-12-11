@@ -90,6 +90,8 @@ local defaults = {
     rareSound = true,   -- and a sound with it
     navHidden = false,  -- the route panel is hidden; the route still runs
     navLocked = false,  -- the route panel cannot be dragged
+    showMapNotes = true,      -- the player's map notes on the world map (Notes.lua)
+    showMinimapNotes = true,  -- and on the minimap
 }
 
 function ns.Print(msg)
@@ -169,6 +171,7 @@ local resetListeners = {}
 function ns.OnPositionsReset(listener) resetListeners[#resetListeners + 1] = listener end
 function ns.ResetPositions()
     ns.db.windowPosition, ns.db.navPosition, ns.db.dialogPosition, ns.db.findBannerPosition = nil, nil, nil, nil
+    ns.db.noteDialogPosition = nil
     for _, listener in ipairs(resetListeners) do pcall(listener) end
     ns.Print("Every GatherLog window is back in its starting place.")
 end
@@ -726,7 +729,8 @@ local lastForgotten   -- { node =, mapID =, index = } for /glog undo
 -- otherwise the same kind a new route would follow.
 function ns.ForgetKind()
     local _, route, _, routeKind = ns.GetRoute()
-    if route and routeKind then return routeKind end
+    -- (Guidance to a map note has the kind "note", which has no records.)
+    if route and routeKind and ns.KINDS[routeKind] then return routeKind end
     return ns.DefaultKind()
 end
 
@@ -840,7 +844,9 @@ local function PrintReport()
     end
     ns.Print("Records: " .. table.concat(parts, ", ") .. ".")
     local routeMap, route, routeIndex, routeKind = ns.GetRoute()
-    if route then
+    if route and routeKind == "note" then
+        ns.Print(("Route: guiding to a map note in %s."):format(ns.MapName(routeMap)))
+    elseif route then
         ns.Print(("Route: %d %s in %s, at stop %d."):format(#route, ns.KINDS[routeKind or "ore"].plural:lower(),
             ns.MapName(routeMap), routeIndex))
     else
@@ -865,6 +871,7 @@ local function PrintShortHelp()
     ns.Print("/glog forget - forget the nearest record (type it twice); /glog undo brings it back")
     ns.Print("/glog hide - hide all pins on both maps, or show them again")
     ns.Print("/glog quiet - no chat line for every find, or chat lines again")
+    ns.Print("/glog note [text] - a note on the map where you stand; /glog notes - your notes")
     ns.Print("/glog help all - every command")
     ns.Print("Found a problem? Report it at " .. ns.ISSUES)
 end
@@ -898,6 +905,8 @@ local function PrintHelp()
     ns.Print("/glog banner - finds in a small banner, or in chat")
     ns.Print("/glog rares - the banner when a rare turns up, on or off (/glog rares sound for its sound)")
     ns.Print("/glog pin - a map pin on the last rare the banner showed")
+    ns.Print("/glog note [text] - a note on the map where you stand (no text: a box asks for it). Alt-click the world map for a note there")
+    ns.Print("/glog notes - your map notes, by zone: guide to one, change it or delete it (/glog notes undo brings back the last deleted)")
     ns.Print("/glog debug - facts for a bug report, and turn on messages about casts and tooltips")
     ns.Print("Found a problem? Report it at " .. ns.ISSUES)
 end
@@ -960,6 +969,15 @@ SlashCmdList.GATHERLOG = function(msg)
         end
     elseif command == "pin" then
         ns.PinLastRare()
+    elseif command == "note" then
+        -- The text as typed; none opens the box to type it in.
+        ns.AddNoteHere(rest)
+    elseif command == "notes" then
+        if rest:lower() == "undo" then
+            ns.UndoDeleteNote()
+        else
+            ns.OpenNotes()
+        end
     elseif command == "stats" then
         PrintStats()
     elseif command == "version" then
@@ -1074,6 +1092,8 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         end
         GatherLogDB.links = GatherLogDB.links or {}
         GatherLogDB.chars = GatherLogDB.chars or {}
+        -- Map notes (Notes.lua): new in 0.31.0, a plain list, so no layout change.
+        GatherLogDB.notes = GatherLogDB.notes or {}
         ns.db = GatherLogDB
         ns.MigrateData(ns.db)
         ns.Try("TrimNodes", ns.TrimNodes, ns.db)

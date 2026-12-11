@@ -823,9 +823,10 @@ for _, f in ipairs(Frames()) do
         f.__scripts.OnClick(f, "LeftButton"); f.__scripts.OnClick(f, "LeftButton"); toggles = toggles + 1
     end
 end
-check(toggles == 19, "every options checkbox toggles and toggles back (" .. toggles .. ")")
+check(toggles == 21, "every options checkbox toggles and toggles back (" .. toggles .. ")")
 check(ns.db.showPins and ns.db.showMinimapPins and ns.db.beacon and ns.db.sound and ns.db.minimapDetect and ns.db.showKinds.rare
-    and not ns.db.quiet and not ns.db.navHidden and not ns.db.navLocked, "options are back where they started")
+    and not ns.db.quiet and not ns.db.navHidden and not ns.db.navLocked and ns.db.showMapNotes and ns.db.showMinimapNotes,
+    "options are back where they started")
 -- every button on the page and in the export dialog
 local pressed = 0
 for _, f in ipairs(Frames()) do
@@ -1327,7 +1328,7 @@ do
     local before = #PRINTED
     SlashCmdList.GATHERLOG("help")
     local short = #PRINTED - before
-    check(short <= 10 and printedSince(before, "/glog help all - every command") and not printedSince(before, "/glog tomtom"),
+    check(short <= 11 and printedSince(before, "/glog help all - every command") and not printedSince(before, "/glog tomtom"),
         "/glog help shows the everyday commands and how to see the rest")
     check(PRINTED[#PRINTED]:find("github.com/bizzal70/GatherLog/issues", 1, true) and PRINTED[#PRINTED - 1]:find("/glog errors", 1, true),
         "and still ends with the errors line and where to report a problem")
@@ -1355,7 +1356,8 @@ do
     C_Map.GetBestMapForUnit = bestMap
 
     -- The minimap's per-frame work stops when there's nothing for it to do.
-    local pinsWere, detectWas = ns.db.showMinimapPins, ns.db.minimapDetect
+    local pinsWere, detectWas, notesWere = ns.db.showMinimapPins, ns.db.minimapDetect, ns.db.showMinimapNotes
+    ns.db.showMinimapNotes = false   -- map notes (0.31.0) have their own test
     check(ns.minimapWatching == true, "the minimap is watched while its pins are on")
     ns.db.showMinimapPins, ns.db.minimapDetect = false, true
     ns.RefreshMinimapPins()
@@ -1364,7 +1366,7 @@ do
     check(not ns.db.minimapDetect and ns.minimapWatching == false, "with pins and recording both off, the minimap isn't watched at all")
     SlashCmdList.GATHERLOG("minimap")
     check(ns.db.showMinimapPins and ns.minimapWatching == true, "turning the pins back on watches it again")
-    ns.db.showMinimapPins, ns.db.minimapDetect = pinsWere, detectWas
+    ns.db.showMinimapPins, ns.db.minimapDetect, ns.db.showMinimapNotes = pinsWere, detectWas, notesWere
     ns.RefreshMinimapPins()
 
     -- The route panel: the distance and text five times a second, not twenty.
@@ -1655,4 +1657,294 @@ do
     check(ns.TrimNodes(db, now) == 1 and #nodes == 3 and nodes[2].x == 0.4 and nodes[3].count == 2,
         "past the cap, the least visited and longest unseen go first")
     ns.TRIM_PER_KIND = savedCap
+end
+
+-- 0.31.0: map notes, shared by every character on the account.
+do
+    local saved = ns.db
+    local realUnitName = UnitName
+    local who = "Bizzal"
+    UnitName = function(unit) if unit == "player" then return who end return realUnitName(unit) end
+    local realGuid = PLAYER_GUID
+
+    -- A fresh copy of the addon, with saved data from before notes existed.
+    for _, f in ipairs(Frames()) do f.__events = {} end
+    local N = LoadAddon(ADDON_DIR, "GatherLog")
+    GatherLogDB = saved
+    saved.notes, saved.showMapNotes, saved.showMinimapNotes = nil, nil, nil
+    Fire("ADDON_LOADED", "GatherLog"); Fire("PLAYER_LOGIN")
+    check(type(N.db.notes) == "table" and #N.db.notes == 0 and N.db.showMapNotes == true and N.db.showMinimapNotes == true,
+        "notes start empty, and show on both maps")
+    N.StopRoute()
+    N.db.hidePins = false
+    WorldMapFrame.__shown = false
+
+    -- /glog note <text>
+    P.map, P.x, P.y = 1, 0.4, 0.4
+    local before = #PRINTED
+    SlashCmdList.GATHERLOG("note Rare spawns here")
+    local rare = N.db.notes[1]
+    check(rare and rare.text == "Rare spawns here" and rare.map == 1 and rare.x == 0.4 and rare.y == 0.4
+        and rare.by == "Bizzal" and type(rare.at) == "number", "/glog note <text> adds a note where you stand, with who made it and when")
+    check(printedSince(before, 'Map note added in Zone1: "Rare spawns here"'), "and says so in chat")
+
+    -- No text: the box, with "Note" filled in.
+    P.x, P.y = 0.6, 0.6
+    SlashCmdList.GATHERLOG("note")
+    local dialog = GatherLogNoteDialog
+    local box = dialog and rawget(dialog, "editBox")
+    check(dialog and dialog:IsShown() and box:GetText() == "Note" and #N.db.notes == 1, "/glog note with no text opens the box with Note filled in")
+    check(rawget(dialog, "title").__text == "New map note" and rawget(dialog, "where").__text:find("Where you stand in Zone1", 1, true),
+        "the box says what it's for and where: " .. tostring(rawget(dialog, "where").__text))
+    P.x = 0.9   -- walking on while typing doesn't move the note
+    box.__scripts.OnEnterPressed(box)
+    local plain = N.db.notes[2]
+    check(#N.db.notes == 2 and plain.text == "Note" and plain.x == 0.6 and not dialog:IsShown(),
+        "Enter saves it, with the default text, where it was asked for")
+
+    -- Cancelling: Escape in the box, or the controller's B.
+    SlashCmdList.GATHERLOG("note")
+    box:SetText("Something")
+    box.__scripts.OnEscapePressed(box)
+    check(not dialog:IsShown() and #N.db.notes == 2 and N.NoteDialogJob() == nil, "Escape cancels")
+    SlashCmdList.GATHERLOG("note")
+    local listed = false
+    for _, name in ipairs(UISpecialFrames) do if name == "GatherLogNoteDialog" then listed = true end end
+    local padClose = rawget(dialog, "padClose")
+    check(listed and padClose, "the box closes with Escape and with the controller's B, like GatherLog's other windows")
+    padClose.__scripts.OnClick(padClose)
+    check(not dialog:IsShown() and #N.db.notes == 2, "B cancels")
+    SlashCmdList.GATHERLOG("note")
+    box:SetText("   ")
+    N.SaveNoteDialog()
+    check(#N.db.notes == 3 and N.db.notes[3].text == "Note", "an empty note is saved as Note")
+    table.remove(N.db.notes, 3)
+
+    check(N.CleanNoteText("  ") == "Note" and N.CleanNoteText(" a|cffff0000b\nc ") == "a/cffff0000b c"
+        and #N.CleanNoteText(string.rep("x", 300)) == N.NOTE_MAX_LETTERS,
+        "note text: trimmed, on one line, no colour codes, at most 100 letters")
+
+    -- The key binding.
+    check(BINDING_NAME_GATHERLOG_ADDNOTE == "Add a map note here", "the key binding is named in Key Bindings")
+    local h = assert(io.open(ADDON_DIR .. "/Bindings.xml", "r")); local xml = h:read("*a"); h:close()
+    check(xml:find('name="GATHERLOG_ADDNOTE"', 1, true) and xml:find("GatherLog_AddNote()", 1, true), "Bindings.xml lists it")
+    P.x, P.y = 0.3, 0.7
+    GatherLog_AddNote()
+    local job = N.NoteDialogJob()
+    check(dialog:IsShown() and job and job.map == 1 and job.x == 0.3 and job.y == 0.7, "the key opens the box for a note where you stand")
+    box.__scripts.OnEscapePressed(box)
+
+    -- No position (inside a dungeon): nothing is added, and it says why.
+    local bestMap = C_Map.GetBestMapForUnit
+    C_Map.GetBestMapForUnit = function() return nil end
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("note Somewhere")
+    GatherLog_AddNote()
+    check(#N.db.notes == 2 and not dialog:IsShown() and printedSince(before, "Could not read your position, so no note was added"),
+        "where the game gives no position, no note is added and chat says why")
+    C_Map.GetBestMapForUnit = bestMap
+
+    -- Another character on the account: the same notes, by who made them.
+    N.db.showMapNotes, N.db.showMinimapNotes = false, false
+    N.RefreshPins(); N.RefreshMinimapPins()   -- (this copy's pins out of the way)
+    who, PLAYER_GUID = "Altchar", "Player-1-0042"
+    for _, f in ipairs(Frames()) do f.__events = {} end
+    local A = LoadAddon(ADDON_DIR, "GatherLog")
+    GatherLogDB = saved
+    Fire("ADDON_LOADED", "GatherLog"); Fire("PLAYER_LOGIN")
+    A.db.showMapNotes, A.db.showMinimapNotes = true, true
+    check(#A.db.notes == 2 and A.db.notes[1].text == "Rare spawns here" and A.db.notes[1].by == "Bizzal",
+        "another character sees every note (saved for the whole account)")
+    local lines = {}
+    GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
+    A.ShowNoteTooltip(UIParent, A.db.notes[1])
+    GameTooltip.AddLine = nil
+    local tip = table.concat(lines, " | ")
+    check(tip:find("Rare spawns here", 1, true) and tip:find("Map note by Bizzal, " .. date("%Y-%m-%d"), 1, true),
+        "its tooltip has the text, who made it and when: " .. tip)
+    SlashCmdList.GATHERLOG("note Buy ammo")
+    check(#A.db.notes == 3 and A.db.notes[3].by == "Altchar", "a note added on this character is marked as theirs")
+    table.remove(A.db.notes, 3)
+
+    -- Pins: their own switches, and the hide-all switch.
+    local current = {}
+    local function Shown(minimap)
+        for k in pairs(current) do current[k] = nil end
+        for _, n in ipairs(A.db.notes) do current[n] = true end
+        local list = {}
+        for _, f in ipairs(Frames()) do
+            local n = rawget(f, "notePin")
+            if n and current[n] and f.__shown and (rawget(f, "minimapNote") and true or false) == minimap then list[#list + 1] = f end
+        end
+        return list
+    end
+    WorldMapFrame.__shown = true
+    P.map, P.x, P.y = 1, 0.45, 0.45
+    A.RefreshPins()
+    check(#Shown(false) == 2, "both notes show on the world map")
+    check(rawget(Shown(false)[1], "node") == nil, "a note's pin is not a node's")
+    A.db.showPins = false; A.RefreshPins()
+    check(#Shown(false) == 2, "with the node pins off, notes still show: they have their own switch")
+    A.db.showPins = true
+    A.db.showMapNotes = false; A.RefreshPins()
+    check(#Shown(false) == 0, "Map notes on the world map, off, hides them")
+    A.db.showMapNotes = true; A.RefreshPins()
+    A.RefreshMinimapPins()
+    local mini = Shown(true)
+    check(#mini == 1 and mini[1].notePin == A.db.notes[1], "the minimap shows the note in range (60 yards) and not the one out of it")
+    mini[1].__scripts.OnEnter(mini[1])
+    A.db.showMinimapNotes = false; A.RefreshMinimapPins()
+    check(#Shown(true) == 0, "Map notes on the minimap, off, hides them there")
+    A.db.showMinimapNotes = true
+    A.db.showMinimapPins, A.db.minimapDetect = false, false
+    A.RefreshMinimapPins()
+    check(A.minimapWatching == true and #Shown(true) == 1, "with node pins off, the minimap still draws notes")
+    A.db.showMinimapPins, A.db.minimapDetect = true, true
+    A.SetPinsHidden(true)
+    check(#Shown(false) == 0 and #Shown(true) == 0, "hiding all pins hides the notes too")
+    A.SetPinsHidden(false)
+    check(#Shown(false) == 2 and #Shown(true) == 1, "and showing them brings the notes back")
+
+    -- The list: grouped by zone, yours first, then the nearest; nearest note first.
+    local far = A.AddNote(3, 0.5, 0.5, "Far away")
+    local nextDoor = A.AddNote(2, 0.9, 0.5, "Next door")
+    local byMe = A.AddNote(1, 0.46, 0.45, "Right by me")
+    local groups = A.NotesByZone()
+    check(#groups == 3 and groups[1].map == 1 and groups[1].here and groups[2].map == 2 and groups[3].map == 3,
+        "zones: the one you're in first, then the nearest, then those on another continent")
+    check(groups[1].notes[1].note == byMe and groups[1].notes[2].note == A.db.notes[1] and groups[1].notes[3].note == A.db.notes[2],
+        "in a zone, the nearest note first")
+    check(groups[3].notes[1].yards == nil and groups[2].notes[1].yards and groups[2].notes[1].yards > 500,
+        "a note in the next zone has a distance; one on another continent hasn't")
+
+    -- The Notes page.
+    if A.IsWindowShown() then A.ToggleWindow() end
+    SlashCmdList.GATHERLOG("notes")
+    local window = GatherLogWindow
+    check(A.IsWindowShown() and A.IsNotesPageShown(), "/glog notes opens the window on its Notes page")
+    local page = A.NotesPage()
+    local shownLines = A.notesPageLines
+    check(shownLines[1] == "zone:1" and shownLines[2] == byMe and shownLines[5] == "zone:2" and shownLines[6] == nextDoor
+        and shownLines[7] == "zone:3" and shownLines[8] == far, "the page lists them under their zones in that order")
+    check(rawget(page, "padCover") == true, "the page covers the lists for the controller's cursor too")
+    local function RowFor(note)
+        for _, f in ipairs(Frames()) do
+            local entry = rawget(f, "entry")
+            if entry and entry.note == note and f.__shown and rawget(f, "delete") then return f end
+        end
+    end
+    local row = RowFor(nextDoor)
+    check(row and row.guide.label.__text == "Guide me" and row.edit.label.__text == "Change" and row.delete.label.__text == "Delete",
+        "each note has Guide me, Change and Delete")
+    local column = rawget(row.guide, "padList")
+    check(column and column.rows[row.guide.padIndex] == row.guide and column.rows[1] == RowFor(byMe).guide and type(column.Reveal) == "function",
+        "the D-pad goes up and down each column of buttons, in list order, scrolling as it goes")
+    column.Reveal(column, RowFor(far).guide)
+    check(true, "bringing a row into view runs")
+    check(window.padBack() == true and not A.IsNotesPageShown() and window:IsShown(), "the controller's B shuts the Notes page first")
+    check(window.padBack() == false, "then B closes the window as before")
+    A.OpenNotes()
+    A.ShowOptionsPage()
+    check(not A.IsNotesPageShown(), "opening the options page puts the Notes page away")
+    A.OpenNotes()
+    check(A.IsNotesPageShown(), "and the Notes page puts the options page away")
+
+    -- Change a note's text.
+    row = RowFor(rare)
+    row.edit.__scripts.OnClick(row.edit)
+    dialog = GatherLogNoteDialog   -- this copy's box
+    box = rawget(dialog, "editBox")
+    check(dialog:IsShown() and box:GetText() == "Rare spawns here" and rawget(dialog, "title").__text == "Change this note",
+        "Change opens the box with the note's text")
+    box:SetText("Rare: Foulmane, every 30 min")
+    box.__scripts.OnEnterPressed(box)
+    check(rare.text == "Rare: Foulmane, every 30 min" and rare.edited and rare.by == "Bizzal" and rare.x == 0.4 and #A.db.notes == 5,
+        "saving changes only the text")
+
+    -- Delete: press twice; Undo brings it back.
+    row = RowFor(nextDoor)
+    row.delete.__scripts.OnClick(row.delete)
+    check(#A.db.notes == 5 and RowFor(nextDoor).delete.label.__text:find("Sure?", 1, true), "the first Delete press only asks")
+    NOW = NOW + A.NOTE_DELETE_SECONDS + 1
+    RowFor(nextDoor).delete.__scripts.OnClick(RowFor(nextDoor).delete)
+    check(#A.db.notes == 5, "a second press long after only asks again")
+    before = #PRINTED
+    RowFor(nextDoor).delete.__scripts.OnClick(RowFor(nextDoor).delete)
+    check(#A.db.notes == 4 and RowFor(nextDoor) == nil and printedSince(before, 'Deleted the note "Next door"'),
+        "pressed again straight away, it's deleted, and chat says how to undo")
+    SlashCmdList.GATHERLOG("notes undo")
+    check(#A.db.notes == 5 and A.db.notes[4] == nextDoor and RowFor(nextDoor) ~= nil, "/glog notes undo brings it back in its place")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("notes undo")
+    check(printedSince(before, "no deleted note"), "with nothing to undo, it says so")
+    A.PressDeleteNote(far); A.PressDeleteNote(far)
+    local undoButton
+    for _, f in ipairs(Frames()) do
+        local label = rawget(f, "label")
+        if label and label.__text == "Undo delete" and f.__shown then undoButton = f end
+    end
+    undoButton.__scripts.OnClick(undoButton)
+    check(#A.db.notes == 5 and A.IsNotesPageShown(), "the page's Undo delete button does the same")
+
+    -- Guide me: the route panel's arrow points at the note.
+    A.StopRoute()
+    row = RowFor(byMe)
+    P.x, P.y = 0.2, 0.2
+    row.guide.__scripts.OnClick(row.guide)
+    local map, route, _, kind = A.GetRoute()
+    local targetMap, target, travelling = A.GetGuideTarget()
+    check(kind == "note" and map == 1 and #route == 1 and targetMap == 1 and target.x == byMe.x and target.y == byMe.y
+        and target.note == byMe and not travelling, "Guide me points the navigator at the note")
+    check(not A.IsWindowShown() and GatherLogRoutePanel:IsShown(), "and gets the window out of the way, with the route panel up")
+    check(A.ForgetKind() ~= "note", "forgetting records still works on a kind of record while guided to a note")
+    A.RefreshPins(); A.RefreshMinimapPins()
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("debug"); SlashCmdList.GATHERLOG("debug")
+    check(printedSince(before, "Route: guiding to a map note in Zone1"), "/glog debug says where it's guiding")
+    check(saved.activeRoute == nil, "guidance to a note isn't saved as a route to resume")
+    P.x, P.y = byMe.x + 0.005, byMe.y
+    before = #PRINTED
+    GatherLogNavigator.__scripts.OnUpdate(GatherLogNavigator, 1)
+    check(A.GetRoute() == nil and printedSince(before, 'at your note "Right by me"'), "reaching the note ends the guidance, with a word in chat")
+    A.GuideToNote(nextDoor)
+    check(select(4, A.GetRoute()) == "note", "a note in another zone can be guided to")
+    A.DeleteNote(nextDoor)
+    check(A.GetRoute() == nil, "deleting the note being guided to stops the guidance")
+    A.UndoDeleteNote()
+
+    -- Alt-click on the world map.
+    IsAltKeyDown = function() return true end
+    WorldMapFrame.GetNormalizedCursorPosition = function() return 0.25, 0.75 end
+    P.map = 1
+    local catcher = A.noteCatcher
+    catcher.__scripts.OnMouseDown(catcher, "LeftButton")
+    job = A.NoteDialogJob()
+    check(dialog:IsShown() and job and job.map == 1 and job.x == 0.25 and job.y == 0.75
+        and rawget(dialog, "where").__text:find("On the map in Zone1", 1, true), "Alt-click on the world map opens the box for a note at that spot")
+    box:SetText("Hidden cave entrance")
+    A.SaveNoteDialog()
+    local cave = A.db.notes[#A.db.notes]
+    check(cave.text == "Hidden cave entrance" and cave.x == 0.25 and cave.y == 0.75, "and saves it there")
+    P.map = 10
+    before = #PRINTED
+    catcher.__scripts.OnMouseDown(catcher, "LeftButton")
+    check(not dialog:IsShown() and printedSince(before, "Zoom the map in"), "on a continent's map it asks to zoom in to a zone")
+    IsAltKeyDown = nil
+    catcher.__scripts.OnMouseDown(catcher, "LeftButton")
+    check(not dialog:IsShown(), "a click without Alt adds nothing")
+    WorldMapFrame.GetNormalizedCursorPosition = nil
+
+    -- The help.
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("help")
+    check(printedSince(before, "/glog note [text]") and printedSince(before, "/glog notes - your notes"), "the short help names /glog note and /glog notes")
+    before = #PRINTED
+    SlashCmdList.GATHERLOG("help all")
+    check(printedSince(before, "/glog notes undo") and printedSince(before, "Alt-click the world map"), "/glog help all explains notes in full")
+
+    A.StopRoute()
+    if A.IsWindowShown() then A.ToggleWindow() end
+    WorldMapFrame.__shown = false
+    P.map, P.x, P.y = 1, 0.5, 0.5
+    UnitName, PLAYER_GUID = realUnitName, realGuid
 end

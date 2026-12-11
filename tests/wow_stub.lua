@@ -25,6 +25,7 @@ local function Stub()
         elseif k == "GetEffectiveScale" or k == "GetScale" then f = function() return 1 end
         elseif k == "GetCenter" then f = function() return 100, 100 end
         elseif k == "GetPoint" then f = function() return "CENTER", nil, "CENTER", 0, 0 end
+        elseif k == "GetNumPoints" then f = function() return 1 end
         elseif k == "IsShown" or k == "IsVisible" then f = function(self) return self.__shown end
         elseif k == "SetOwner" then f = function(self, ...) self.__owner = { ... } end
         elseif k == "SetVertexColor" then f = function(self, ...) self.__color = { ... } end

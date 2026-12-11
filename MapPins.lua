@@ -8,8 +8,69 @@ local LEG_THICKNESS = 2
 local CHEVRON_SIZE = 6
 local OFF_ROUTE_ALPHA = 0.45  -- other nodes fade back while a route is shown
 
-local overlay, playerLine
+local NOTE_SIZE = 11          -- a map note (Notes.lua): square, cream
+local NOTE_TARGET_SIZE = 17   -- the note being guided to
+
+local overlay, playerLine, catcher
 local pins, lines = {}, {}
+local notePins = {}
+
+-- A map note's pin: its own pool, so the node pins' fields never mix with it.
+local function NoteOnEnter(self)
+    if self.notePin then ns.ShowNoteTooltip(self, self.notePin, "ANCHOR_RIGHT") end
+end
+
+local function AcquireNotePin(index)
+    local pin = notePins[index]
+    if not pin then
+        pin = CreateFrame("Frame", nil, overlay)
+        local rim = pin:CreateTexture(nil, "BACKGROUND")
+        rim:SetAllPoints()
+        rim:SetColorTexture(0, 0, 0, 0.95)
+        pin.texture = pin:CreateTexture(nil, "ARTWORK")
+        pin.texture:SetPoint("TOPLEFT", 2, -2)
+        pin.texture:SetPoint("BOTTOMRIGHT", -2, 2)
+        pin:SetScript("OnEnter", NoteOnEnter)
+        pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        if pin.SetMouseClickEnabled then
+            pin:SetMouseClickEnabled(false)
+        end
+        notePins[index] = pin
+    end
+    return pin
+end
+
+-- The notes on the map being shown, unless they or every pin are switched
+-- off. Drawn whatever the node pins' own switch says.
+local function DrawNotes(mapID, width, height, scale, unit)
+    local used = 0
+    if mapID and ns.db.showMapNotes ~= false and not ns.db.hidePins and ns.NotesOnMap then
+        local _, target = ns.GetGuideTarget()
+        for _, note in ipairs(ns.NotesOnMap(mapID)) do
+            used = used + 1
+            local pin = AcquireNotePin(used)
+            pin.notePin = note
+            local guided = target ~= nil and target.note == note
+            local size = guided and NOTE_TARGET_SIZE or NOTE_SIZE
+            pin:SetScale(unit)
+            pin:SetSize(size, size)
+            pin:ClearAllPoints()
+            pin:SetPoint("CENTER", overlay, "TOPLEFT", note.x * width * scale, -note.y * height * scale)
+            if guided then
+                pin.texture:SetColorTexture(ns.NodeColor(note, true))
+            else
+                pin.texture:SetColorTexture(unpack(ns.NOTE_COLOR))
+            end
+            -- Above the node pins, so a note is never hidden under a herb.
+            pin:SetFrameLevel(overlay:GetFrameLevel() + 4)
+            pin:Show()
+        end
+    end
+    for index = used + 1, #notePins do
+        notePins[index]:Hide()
+        notePins[index].notePin = nil
+    end
+end
 
 local function PinOnEnter(self)
     if self.marker then
@@ -116,11 +177,8 @@ function ns.RefreshPins()
     for _, line in ipairs(lines) do line:Hide() end
     usedLines = 0
     UpdatePlayerLine()
-    if not ns.db.showPins then return end
 
     local mapID = WorldMapFrame:GetMapID()
-    if not mapID then return end
-    local nodes = ns.db.nodes[mapID] or {}
 
     -- The canvas is scaled as the map zooms. Pins are counter-scaled so they
     -- and their numbers keep their on-screen size, which means their
@@ -130,6 +188,10 @@ function ns.RefreshPins()
     local scale = overlay:GetEffectiveScale() / UIParent:GetEffectiveScale()
     if scale <= 0 then scale = 1 end
     local unit = 1 / scale
+
+    DrawNotes(mapID, width, height, scale, unit)
+    if not ns.db.showPins or not mapID then return end
+    local nodes = ns.db.nodes[mapID] or {}
 
     local routeMap, route, routeIndex = ns.GetRoute()
     local onThisMap = route and routeMap == mapID
@@ -230,8 +292,36 @@ local function Setup()
     playerLine:SetColorTexture(1, 1, 1, 0.85)
     playerLine:Hide()
 
+    -- Alt-click on the map adds a note there. GatherLog's own see-through
+    -- frame over the map takes the mouse only while Alt is held, so every
+    -- other click goes to the map as usual, and nothing of the game's map
+    -- is changed or hooked for it.
+    catcher = CreateFrame("Frame", nil, overlay)
+    catcher:SetAllPoints(overlay)
+    catcher:SetFrameLevel(overlay:GetFrameLevel() + 10)
+    catcher:EnableMouse(false)
+    catcher.on = false
+    catcher:SetScript("OnMouseDown", function(_, button)
+        if button ~= "LeftButton" or not (IsAltKeyDown and IsAltKeyDown()) then return end
+        local x, y = ns.MapCursorPosition()
+        if x then ns.AddNoteOnMap(WorldMapFrame:GetMapID(), x, y) end
+    end)
+    catcher:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        GameTooltip:AddLine("Click: add a map note here", 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    catcher:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.noteCatcher = catcher   -- for the tests
+
     local elapsedTotal = 0
     overlay:SetScript("OnUpdate", function(_, elapsed)
+        local alt = (IsAltKeyDown and IsAltKeyDown()) and true or false
+        if alt ~= catcher.on then
+            catcher.on = alt
+            catcher:EnableMouse(alt)
+            if not alt and GameTooltip:GetOwner() == catcher then GameTooltip:Hide() end
+        end
         elapsedTotal = elapsedTotal + elapsed
         if elapsedTotal < 0.1 then return end
         elapsedTotal = 0
@@ -254,6 +344,23 @@ local function Setup()
             end)
         end)
     end
+end
+
+-- Where the mouse is on the map shown, in map coordinates (0-1), or nil.
+-- The map's own answer where it gives one (read only), else worked out
+-- from GatherLog's frame over the map.
+function ns.MapCursorPosition()
+    if WorldMapFrame and WorldMapFrame.GetNormalizedCursorPosition then
+        local ok, x, y = pcall(WorldMapFrame.GetNormalizedCursorPosition, WorldMapFrame)
+        if ok and type(x) == "number" and type(y) == "number" then return x, y end
+    end
+    if not overlay then return end
+    local left, top = overlay:GetLeft(), overlay:GetTop()
+    local width, height = overlay:GetSize()
+    local scale = overlay:GetEffectiveScale()
+    if not (left and top and width and height and scale) or width <= 0 or height <= 0 then return end
+    local cursorX, cursorY = GetCursorPosition()
+    return (cursorX / scale - left) / width, (top - cursorY / scale) / height
 end
 
 ns.onLogin[#ns.onLogin + 1] = function()

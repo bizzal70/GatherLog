@@ -8,6 +8,9 @@ local _, ns = ...
 -- otherwise the kind's own colour, stronger the more often it was found.
 local TARGET_COLOR = { 0.2, 1, 0.2, 1 }
 local SPOTTED_COLOR = { 0.45, 0.65, 0.9, 0.9 }
+-- The player's own map notes (Notes.lua): cream, and square where every
+-- other pin is round, so they never look like a find.
+ns.NOTE_COLOR = { 1, 0.93, 0.6, 1 }
 
 function ns.NodeColor(node, isTarget)
     if isTarget then
@@ -68,6 +71,11 @@ local function Times(count)
 end
 
 function ns.ShowNodeTooltip(owner, node, anchor)
+    if node.note and ns.ShowNoteTooltip then
+        -- Being guided to a map note: the stop is the note.
+        ns.ShowNoteTooltip(owner, node.note, anchor)
+        return
+    end
     GameTooltip:SetOwner(owner, anchor)
     if node.travel then
         -- A step of the trip to the route's zone, not a mining node.

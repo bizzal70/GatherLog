@@ -280,7 +280,9 @@ local function CharacterKey()
 end
 
 local function SaveRoute()
-    if not route then
+    -- Guidance to a map note isn't carried across a /reload: its stop is
+    -- not one of the records ResumeRoute matches against.
+    if not route or routeKind == "note" then
         ns.db.activeRoute = nil
         return
     end
@@ -393,6 +395,15 @@ driver:SetScript("OnUpdate", function(self, elapsed)
     end
 
     local distance, east, south = ns.Distance(targetMap, px, py, node.x, node.y)
+    if routeKind == "note" and not travelling and distance < ns.ARRIVE_YARDS then
+        -- A map note is one place: reaching it ends the guidance.
+        if ns.db.sound then pcall(PlaySound, ARRIVE_SOUND, "SFX") end
+        local text = ns.NodeName(node)
+        ns.StopRoute()
+        ns.RefreshPins()
+        ns.Print(("You're at your note \"%s\"."):format(text))
+        return
+    end
     if not travelling and distance < ns.ARRIVE_YARDS and #route > 1 then
         if not holdNext then
             Advance(true)
@@ -409,6 +420,8 @@ driver:SetScript("OnUpdate", function(self, elapsed)
     local inZone = px >= 0 and px <= 1 and py >= 0 and py <= 1
     if travelling then
         detail:SetText(("Step %d of %d to %s"):format(travelIndex, #travel, ns.MapName(routeMap)))
+    elseif routeKind == "note" then
+        detail:SetText(inZone and "Your map note" or ("Your map note in " .. ns.MapName(routeMap)))
     elseif inZone then
         detail:SetText(("Stop %d of %d   %s"):format(routeIndex, #route,
             node.approx and "approximate spot" or ("gathered %dx"):format(node.count)))
@@ -453,6 +466,15 @@ function ns.StartRoute(mapID, nodes, kind, startIndex)
     driver:Show()
     ns.RefreshRoutePanel()
     SaveRoute()
+end
+
+-- One place to go to, a map note (Notes.lua): a route with a single stop,
+-- so the arrow panel, the beacon, the minimap's rim pin and the trip
+-- between zones all work as they do for a route. Its kind is "note";
+-- reaching it ends the guidance. The stop carries the note (stop.note).
+function ns.GuideTo(mapID, x, y, title, note)
+    local stop = { x = x, y = y, count = 0, names = { [title or "Map note"] = 1 }, note = note }
+    ns.StartRoute(mapID, { stop }, "note", 1)
 end
 
 -- After a /reload, or logging back in within half an hour on the same
