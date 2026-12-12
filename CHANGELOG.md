@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.31.1
+
+- The finds banner isn't cut off any more: shorter words ("Spotted Silverleaf (rough spot)."), and it widens for long names.
+- The minimap button's tooltip goes away when you press the button, so it no longer covers the window it opens (seen with a controller).
+
 ## 0.31.0
 
 - **Map notes:** your own labelled spots on the world map and the minimap ("Rare spawns here", "Hidden cave entrance", "Buy ammo"). Every character on your account sees them; the tooltip says which character made a note and when.

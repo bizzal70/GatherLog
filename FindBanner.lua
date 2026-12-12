@@ -65,7 +65,12 @@ end
 -- Shows one find; a newer one takes its place.
 function ns.ShowFind(msg)
     if not banner then CreateBanner() end
+    -- Wide enough for the words (a long zone or node name), within reason.
+    banner:SetWidth(600)
     banner.text:SetText(msg)
+    local ok, width = pcall(banner.text.GetStringWidth, banner.text)
+    if not ok or type(width) ~= "number" then width = 0 end
+    banner:SetWidth(math.max(360, math.min(600, math.ceil(width) + 22)))
     banner.age = 0
     banner:SetAlpha(1)
     banner:Show()

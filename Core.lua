@@ -532,11 +532,11 @@ function ns.RecordNode(name, kind, approx, profession, offset)
             end
         elseif kind == "seen" then
             if isNew then
-                ns.Chatter(("Spotted %s in %s%s."):format(name, ns.MapName(mapID),
-                    approx and " (approximate location)" or ""))
+                -- Short: it shows in a small banner, and you know the zone.
+                ns.Chatter(("Spotted %s%s."):format(name, approx and " (rough spot)" or ""))
             end
         elseif kind == "failed" then
-            ns.Chatter(("Noted %s in %s (not gathered)."):format(name, ns.MapName(mapID)))
+            ns.Chatter(("Noted %s (not gathered)."):format(name))
         elseif isNew then
             ns.Chatter(("New node: %s in %s (%d known here)."):format(name, ns.MapName(mapID), #nodes))
         else

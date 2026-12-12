@@ -67,6 +67,7 @@ GameTooltip.__shown = true; GameTooltipTextLeft1.__text = "Tin Vein"; GameToolti
 GameTooltip.__scripts.OnShow(GameTooltip)
 local tin = ns.db.nodes[1][3]
 check(tin and tin.seen == 1 and tin.approx == true and tin.count == 0, "hover sighting recorded as approximate")
+check(not ns.ShowFind or (ns.FindBanner() and ns.FindBanner().text:GetText() or PRINTED[#PRINTED]):find("Spotted Tin Vein (rough spot).", 1, true), "and said in few words, so the banner isn't cut off")
 P.x = 0.32
 GameTooltip.__scripts.OnShow(GameTooltip)
 check(#ns.db.nodes[1] == 3, "repeat sighting nearby merges")

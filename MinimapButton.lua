@@ -52,6 +52,7 @@ button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) en
 button:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
 
 button:SetScript("OnClick", function(_, mouseButton)
+    GameTooltip:Hide()   -- it would stay up over the window
     if mouseButton == "RightButton" and IsShiftKeyDown and IsShiftKeyDown() then
         ns.StopRoute()
         ns.RefreshPins()
