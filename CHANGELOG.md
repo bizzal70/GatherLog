@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.31.2
+
+- Gathering a node you'd only spotted before says "first time gathered here", not "visit 1".
+
 ## 0.31.1
 
 - The finds banner isn't cut off any more: shorter words ("Spotted Silverleaf (rough spot)."), and it widens for long names.

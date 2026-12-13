@@ -1949,3 +1949,14 @@ do
     P.map, P.x, P.y = 1, 0.5, 0.5
     UnitName, PLAYER_GUID = realUnitName, realGuid
 end
+
+-- 0.31.2: "visit 1" read oddly for a vein only spotted before.
+do
+    local savedMap, savedX, savedY, chatter, said = P.map, P.x, P.y, ns.Chatter, nil
+    ns.Chatter = function(text) said = text end
+    P.map, P.x, P.y = 1, 0.913, 0.077
+    ns.RecordNode("Copper Vein", "seen")
+    ns.RecordNode("Copper Vein", "mined")
+    check(said == "Copper Vein: first time gathered here.", "spotted, then gathered: " .. tostring(said))
+    P.map, P.x, P.y, ns.Chatter = savedMap, savedX, savedY, chatter
+end

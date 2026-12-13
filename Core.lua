@@ -540,7 +540,9 @@ function ns.RecordNode(name, kind, approx, profession, offset)
         elseif isNew then
             ns.Chatter(("New node: %s in %s (%d known here)."):format(name, ns.MapName(mapID), #nodes))
         else
-            ns.Chatter(("%s, visit %d."):format(name, node.count))
+            -- Only ever spotted before: the first time it's gathered.
+            ns.Chatter(node.count <= 1 and ("%s: first time gathered here."):format(name)
+                or ("%s, visit %d."):format(name, node.count))
         end
     end
     node.last = now
