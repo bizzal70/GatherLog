@@ -371,7 +371,7 @@ function handlers.UI_ERROR_MESSAGE(_, message)
     -- interact key, the one highlighted.
     local name = HoveredNode() or TargetName(nil) or SoftInteractName()
     if name and not castGatherer[name] then
-        ns.RecordNode(name, "failed", true, kind)
+        ns.RecordNode(name, "failed", true, kind, nil, message)
         ns.NoteRefused(name, kind, message)
     end
 end

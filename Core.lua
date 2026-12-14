@@ -456,7 +456,8 @@ end
 --           out in the water); a table { east =, north = } is yards on the
 --           map (a blip pointed at on the minimap); a table { x =, y = }
 --           is a known place in map coordinates (a marker the game shows).
-function ns.RecordNode(name, kind, approx, profession, offset)
+--   why: the game's own words for a refusal ("Requires Herbalism").
+function ns.RecordNode(name, kind, approx, profession, offset, why)
     local info = KINDS[kind or "mined"]
     profession = profession or "ore"
     local mapID, x, y = ns.GetPlayerPosition()
@@ -533,10 +534,11 @@ function ns.RecordNode(name, kind, approx, profession, offset)
         elseif kind == "seen" then
             if isNew then
                 -- Short: it shows in a small banner, and you know the zone.
-                ns.Chatter(("Spotted %s%s."):format(name, approx and " (rough spot)" or ""))
+                ns.Chatter(("Spotted %s%s."):format(name, approx and " (about here)" or ""))
             end
         elseif kind == "failed" then
-            ns.Chatter(("Noted %s (not gathered)."):format(name))
+            why = ns.IsUsable(why) and type(why) == "string" and why:gsub("%s*%.%s*$", "") or ""
+            ns.Chatter(why ~= "" and ("%s: %s. Spot saved."):format(name, why) or ("Didn't get %s. Spot saved."):format(name))
         elseif isNew then
             ns.Chatter(("New node: %s in %s (%d known here)."):format(name, ns.MapName(mapID), #nodes))
         else

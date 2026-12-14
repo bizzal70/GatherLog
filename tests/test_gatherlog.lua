@@ -67,7 +67,7 @@ GameTooltip.__shown = true; GameTooltipTextLeft1.__text = "Tin Vein"; GameToolti
 GameTooltip.__scripts.OnShow(GameTooltip)
 local tin = ns.db.nodes[1][3]
 check(tin and tin.seen == 1 and tin.approx == true and tin.count == 0, "hover sighting recorded as approximate")
-check(not ns.ShowFind or (ns.FindBanner() and ns.FindBanner().text:GetText() or PRINTED[#PRINTED]):find("Spotted Tin Vein (rough spot).", 1, true), "and said in few words, so the banner isn't cut off")
+check(not ns.ShowFind or (ns.FindBanner() and ns.FindBanner().text:GetText() or PRINTED[#PRINTED]):find("Spotted Tin Vein (about here).", 1, true), "and said in few words, so the banner isn't cut off")
 P.x = 0.32
 GameTooltip.__scripts.OnShow(GameTooltip)
 check(#ns.db.nodes[1] == 3, "repeat sighting nearby merges")
@@ -1958,5 +1958,18 @@ do
     ns.RecordNode("Copper Vein", "seen")
     ns.RecordNode("Copper Vein", "mined")
     check(said == "Copper Vein: first time gathered here.", "spotted, then gathered: " .. tostring(said))
+    P.map, P.x, P.y, ns.Chatter = savedMap, savedX, savedY, chatter
+end
+
+-- A node you can't gather says why, in the game's words.
+do
+    local savedMap, savedX, savedY, chatter, said = P.map, P.x, P.y, ns.Chatter, nil
+    ns.Chatter = function(text) said = text end
+    P.map, P.x, P.y = 1, 0.871, 0.133
+    ns.RecordNode("Peacebloom", "failed", true, "herb", nil, "Requires Herbalism.")
+    check(said == "Peacebloom: Requires Herbalism. Spot saved.", "refused: the reason, and that the spot is kept: " .. tostring(said))
+    P.x = 0.611
+    ns.RecordNode("Peacebloom", "failed", false, "herb")
+    check(said == "Didn't get Peacebloom. Spot saved.", "a cast that failed: " .. tostring(said))
     P.map, P.x, P.y, ns.Chatter = savedMap, savedX, savedY, chatter
 end

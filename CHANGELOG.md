@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.31.3
+
+- A node you can't gather says why: "Peacebloom: Requires Herbalism. Spot saved.", not "Noted Peacebloom (not gathered)".
+- A spotted node says "about here", not "rough spot".
+
 ## 0.31.2
 
 - Gathering a node you'd only spotted before says "first time gathered here", not "visit 1".
