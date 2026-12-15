@@ -11,7 +11,11 @@ local function Stub()
         -- Widget methods are PascalCase; anything else is an unset field.
         if type(k) ~= "string" or not k:match("^%u") then return nil end
         local f
-        if k == "SetScript" then f = function(self, ev, fn) self.__scripts[ev] = fn end
+        if k == "SetScript" then f = function(self, ev, fn)
+            self.__scripts[ev] = fn
+            -- Like the game: these scripts turn the frame's mouse on.
+            if fn and (ev == "OnEnter" or ev == "OnLeave" or ev == "OnMouseDown" or ev == "OnMouseUp" or ev == "OnMouseWheel") then self.__mouse = true end
+        end
         elseif k == "HookScript" then f = function(self, ev, fn)
             local previous = self.__scripts[ev]
             self.__scripts[ev] = previous and function(...) previous(...); fn(...) end or fn

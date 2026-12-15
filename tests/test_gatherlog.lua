@@ -1914,6 +1914,10 @@ do
     A.UndoDeleteNote()
 
     -- Alt-click on the world map.
+    check(not A.noteCatcher:IsMouseEnabled(), "after login the frame over the map leaves the mouse to the map")
+    A.noteCatcher.__mouse = true
+    WorldMapFrame.__scripts.OnShow(WorldMapFrame)
+    check(not A.noteCatcher:IsMouseEnabled(), "opening the map lets go of the mouse")
     IsAltKeyDown = function() return true end
     WorldMapFrame.GetNormalizedCursorPosition = function() return 0.25, 0.75 end
     P.map = 1
@@ -1935,7 +1939,6 @@ do
     GetCVarBool = function(name) return name == "GamePadEnable" end
     catcher.__scripts.OnMouseDown(catcher, "LeftButton")
     check(not dialog:IsShown(), "in controller mode Alt-click adds nothing")
-    catcher.__mouse = nil
     local mapOverlay = A.noteOverlay
     mapOverlay.__scripts.OnUpdate(mapOverlay, 1.5)
     check(not catcher:IsMouseEnabled(), "and the frame over the map never takes the clicks (quests stay clickable)")

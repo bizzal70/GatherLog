@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.31.5
+
+- With a mouse, the world map can be moved, zoomed and clicked again. Since 0.31.0 GatherLog's Alt-click note spot held the mouse from login, so the map showed "Click: add a map note here" and ignored everything else. It now takes the mouse only while Alt is held, and lets go whenever the map opens.
+
 ## 0.31.4
 
 - Quests on the world map can be clicked with a controller again. In controller mode the game could report Alt as held, so GatherLog's Alt-click note spot took every click and only offered to add a note. Alt-click notes now work only with a mouse; with a controller use Add a note here or /glog note.

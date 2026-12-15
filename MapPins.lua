@@ -299,8 +299,6 @@ local function Setup()
     catcher = CreateFrame("Frame", nil, overlay)
     catcher:SetAllPoints(overlay)
     catcher:SetFrameLevel(overlay:GetFrameLevel() + 10)
-    catcher:EnableMouse(false)
-    catcher.on = false
     catcher:SetScript("OnMouseDown", function(_, button)
         if button ~= "LeftButton" or not (IsAltKeyDown and IsAltKeyDown()) or ns.PadMode() then return end
         local x, y = ns.MapCursorPosition()
@@ -312,11 +310,16 @@ local function Setup()
         GameTooltip:Show()
     end)
     catcher:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- Only after the scripts: setting OnEnter, OnLeave or OnMouseDown turns
+    -- a frame's mouse on. Off before them, it stayed on from login and took
+    -- every map click and scroll (0.31.0-0.31.4, CurseForge report 12 Dec).
+    catcher:EnableMouse(false)
+    catcher.on = false
     ns.noteCatcher, ns.noteOverlay = catcher, overlay   -- for the tests
 
-    -- Not in controller mode: there the game can report Alt as held
-    -- (a pad button standing in for it, Legion Go 2026-12-14), and the
-    -- frame then took every click meant for quests on the map.
+    -- Not in controller mode: there's no Alt to hold with a mouse pointer
+    -- (0.31.4, Legion Go 2026-12-14; the cause then was most likely the
+    -- order above).
     local elapsedTotal, padCheck, padOn = 0, 1, false
     overlay:SetScript("OnUpdate", function(_, elapsed)
         padCheck = padCheck + elapsed
@@ -337,6 +340,12 @@ local function Setup()
     end)
 
     WorldMapFrame:HookScript("OnShow", ns.RefreshPins)
+    -- Off whenever the map opens, so an Alt let go elsewhere (Alt-Tab)
+    -- can't leave it holding the mouse.
+    WorldMapFrame:HookScript("OnShow", function()
+        catcher.on = false
+        catcher:EnableMouse(false)
+    end)
     if WorldMapFrame.OnMapChanged then
         hooksecurefunc(WorldMapFrame, "OnMapChanged", ns.RefreshPins)
     end
