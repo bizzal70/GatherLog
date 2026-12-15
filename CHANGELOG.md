@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.31.4
+
+- Quests on the world map can be clicked with a controller again. In controller mode the game could report Alt as held, so GatherLog's Alt-click note spot took every click and only offered to add a note. Alt-click notes now work only with a mouse; with a controller use Add a note here or /glog note.
+
 ## 0.31.3
 
 - A node you can't gather says why: "Peacebloom: Requires Herbalism. Spot saved.", not "Noted Peacebloom (not gathered)".

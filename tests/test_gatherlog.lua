@@ -1930,7 +1930,21 @@ do
     before = #PRINTED
     catcher.__scripts.OnMouseDown(catcher, "LeftButton")
     check(not dialog:IsShown() and printedSince(before, "Zoom the map in"), "on a continent's map it asks to zoom in to a zone")
+    P.map = 1
+    IsAltKeyDown = function() return true end
+    GetCVarBool = function(name) return name == "GamePadEnable" end
+    catcher.__scripts.OnMouseDown(catcher, "LeftButton")
+    check(not dialog:IsShown(), "in controller mode Alt-click adds nothing")
+    catcher.__mouse = nil
+    local mapOverlay = A.noteOverlay
+    mapOverlay.__scripts.OnUpdate(mapOverlay, 1.5)
+    check(not catcher:IsMouseEnabled(), "and the frame over the map never takes the clicks (quests stay clickable)")
+    GetCVarBool = nil
+    mapOverlay.__scripts.OnUpdate(mapOverlay, 1.5)
+    check(catcher:IsMouseEnabled(), "with a mouse, holding Alt still lets it take the click")
     IsAltKeyDown = nil
+    mapOverlay.__scripts.OnUpdate(mapOverlay, 0.05)
+    check(not catcher:IsMouseEnabled(), "and lets go when Alt is let go")
     catcher.__scripts.OnMouseDown(catcher, "LeftButton")
     check(not dialog:IsShown(), "a click without Alt adds nothing")
     WorldMapFrame.GetNormalizedCursorPosition = nil

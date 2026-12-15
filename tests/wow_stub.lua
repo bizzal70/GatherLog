@@ -38,6 +38,8 @@ local function Stub()
         elseif k == "SetPoint" then f = function(self, ...) self.__point = { ... } end
         elseif k == "GetFrameLevel" then f = function() return 1 end
         elseif k == "GetName" then f = function(self) return self.__name end
+        elseif k == "EnableMouse" then f = function(self, v) self.__mouse = v and true or false end
+        elseif k == "IsMouseEnabled" then f = function(self) return self.__mouse == true end
         elseif k == "IsMouseOver" then f = function(self) return self == Minimap and MOUSE_OVER_MINIMAP end
         else f = function() end end
         return f

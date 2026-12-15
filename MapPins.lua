@@ -302,21 +302,29 @@ local function Setup()
     catcher:EnableMouse(false)
     catcher.on = false
     catcher:SetScript("OnMouseDown", function(_, button)
-        if button ~= "LeftButton" or not (IsAltKeyDown and IsAltKeyDown()) then return end
+        if button ~= "LeftButton" or not (IsAltKeyDown and IsAltKeyDown()) or ns.PadMode() then return end
         local x, y = ns.MapCursorPosition()
         if x then ns.AddNoteOnMap(WorldMapFrame:GetMapID(), x, y) end
     end)
     catcher:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-        GameTooltip:AddLine("Click: add a map note here", 1, 1, 1)
+        GameTooltip:AddLine("Alt-click: add a map note here", 1, 1, 1)
         GameTooltip:Show()
     end)
     catcher:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    ns.noteCatcher = catcher   -- for the tests
+    ns.noteCatcher, ns.noteOverlay = catcher, overlay   -- for the tests
 
-    local elapsedTotal = 0
+    -- Not in controller mode: there the game can report Alt as held
+    -- (a pad button standing in for it, Legion Go 2026-12-14), and the
+    -- frame then took every click meant for quests on the map.
+    local elapsedTotal, padCheck, padOn = 0, 1, false
     overlay:SetScript("OnUpdate", function(_, elapsed)
-        local alt = (IsAltKeyDown and IsAltKeyDown()) and true or false
+        padCheck = padCheck + elapsed
+        if padCheck >= 1 then
+            padCheck = 0
+            padOn = ns.PadMode()
+        end
+        local alt = (not padOn and IsAltKeyDown and IsAltKeyDown()) and true or false
         if alt ~= catcher.on then
             catcher.on = alt
             catcher:EnableMouse(alt)
@@ -344,6 +352,19 @@ local function Setup()
             end)
         end)
     end
+end
+
+-- Whether the game's controller mode is on.
+function ns.PadMode()
+    if C_GamePad and C_GamePad.IsEnabled then
+        local ok, on = pcall(C_GamePad.IsEnabled)
+        if ok and on then return true end
+    end
+    if GetCVarBool then
+        local ok, on = pcall(GetCVarBool, "GamePadEnable")
+        if ok and on then return true end
+    end
+    return false
 end
 
 -- Where the mouse is on the map shown, in map coordinates (0-1), or nil.

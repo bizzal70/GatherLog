@@ -628,7 +628,7 @@ local function CreatePage(window, topOffset, width, height)
     emptyText = page:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     emptyText:SetPoint("CENTER", 0, -20)
     emptyText:SetWidth(pageWidth - 160)
-    emptyText:SetText("No map notes yet.\n\nStand somewhere worth remembering and press Add a note here, or type /glog note Rare spawns here. On the world map, Alt-click a spot.\n\nEvery character on this account sees every note.")
+    emptyText:SetText("No map notes yet.\n\nStand somewhere worth remembering and press Add a note here, or type /glog note Rare spawns here. With a mouse, Alt-click a spot on the world map.\n\nEvery character on this account sees every note.")
 end
 
 -- Shown over the window's lists (Window.lua decides which page is up).

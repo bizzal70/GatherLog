@@ -81,7 +81,7 @@ Everything below, unless marked verified, comes from community sources during th
 - The Notes page is laid over the window's lists like the options page (`page.padCover`; `window.padBack` shuts it first). Its rows sit in a ScrollFrame; each button column is a `padList` with `Reveal`, so the D-pad walks and scrolls the list (DPad.lua `NextRow`).
 - Guide: `ns.GuideTo(map, x, y, title, note)` in Navigator.lua is a one-stop route of kind `"note"` whose stop carries `.note`; reaching it stops the route; it is not saved for resume; `ns.ForgetKind` and `/glog debug` skip/name it.
 - Pins: own pools on both maps (`notePin`, never `node`/`minimapPin`), square, `ns.NOTE_COLOR`; settings `showMapNotes`, `showMinimapNotes`, plus `hidePins`. The minimap keeps watching while notes are to be drawn.
-- Alt-click: a see-through frame of GatherLog's over the map canvas (`ns.noteCatcher`) takes the mouse only while Alt is held; position from `WorldMapFrame:GetNormalizedCursorPosition()` (read only) or the overlay's rect. Nothing of the game's map is hooked or written. Controller placement on the world map was skipped: the gamepad map cursor's position isn't known to be readable on Forever.
+- Alt-click: a see-through frame of GatherLog's over the map canvas (`ns.noteCatcher`) takes the mouse only while Alt is held and controller mode is off (on the Go the game reported Alt held and the frame ate quest clicks, 0.31.4); position from `WorldMapFrame:GetNormalizedCursorPosition()` (read only) or the overlay's rect. Nothing of the game's map is hooked or written. Controller placement on the world map was skipped: the gamepad map cursor's position isn't known to be readable on Forever.
 
 ## 0.26.1 other languages (2026-11-28)
 
