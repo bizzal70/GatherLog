@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.31.6
+
+- **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
+
 ## 0.31.5
 
 - With a mouse, the world map can be moved, zoomed and clicked again. Since 0.31.0 GatherLog's Alt-click note spot held the mouse from login, so the map showed "Click: add a map note here" and ignored everything else. It now takes the mouse only while Alt is held, and lets go whenever the map opens.
