@@ -92,6 +92,8 @@ local defaults = {
     navLocked = false,  -- the route panel cannot be dragged
     showMapNotes = true,      -- the player's map notes on the world map (Notes.lua)
     showMinimapNotes = true,  -- and on the minimap
+    reachGlow = true,    -- nodes, chests and the fishing bobber glow in the world (Glow.lua)
+    reachSound = false,  -- a soft sound when a node comes into reach
 }
 
 function ns.Print(msg)
@@ -902,6 +904,7 @@ local function PrintHelp()
     ns.Print("/glog detect - record nodes you point at on the minimap, on or off")
     ns.Print("/glog beacon - turn the in-world marker on the next node on or off")
     ns.Print("/glog sound - turn the arrival sound on or off")
+    ns.Print("/glog glow - herbs, ore, chests and the fishing bobber glow, on or off (/glog glow sound: a sound when one is in reach)")
     ns.Print("/glog add [name] - record an ore node where you stand (/glog add herb, fish, skin, chest or rare [name] for the others)")
     ns.Print("/glog forget - forget the nearest record of the kind you are routing (type it twice)")
     ns.Print("/glog undo - bring back the record you forgot last")
@@ -1027,6 +1030,16 @@ SlashCmdList.GATHERLOG = function(msg)
         ns.db.beacon = not ns.db.beacon
         ns.RefreshBeacon()
         ns.Print("In-world marker " .. (ns.db.beacon and "on." or "off."))
+    elseif command == "glow" then
+        if rest:lower() == "sound" then
+            ns.db.reachSound = not ns.db.reachSound
+            ns.Print("Sound when a node is in reach " .. (ns.db.reachSound and "on." or "off."))
+        else
+            ns.db.reachGlow = not ns.db.reachGlow
+            ns.ApplyMarkers()
+            ns.Print(ns.db.reachGlow and "Nodes, chests and the fishing bobber glow. (This turns on the game's interact markers; they go back to how they were when you turn it off.)"
+                or "Glow off; your earlier game settings are back.")
+        end
     elseif command == "sound" then
         ns.db.sound = not ns.db.sound
         ns.Print("Arrival sound " .. (ns.db.sound and "on." or "off."))

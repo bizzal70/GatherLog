@@ -824,7 +824,7 @@ for _, f in ipairs(Frames()) do
         f.__scripts.OnClick(f, "LeftButton"); f.__scripts.OnClick(f, "LeftButton"); toggles = toggles + 1
     end
 end
-check(toggles == 21, "every options checkbox toggles and toggles back (" .. toggles .. ")")
+check(toggles == 23, "every options checkbox toggles and toggles back (" .. toggles .. ")")
 check(ns.db.showPins and ns.db.showMinimapPins and ns.db.beacon and ns.db.sound and ns.db.minimapDetect and ns.db.showKinds.rare
     and not ns.db.quiet and not ns.db.navHidden and not ns.db.navLocked and ns.db.showMapNotes and ns.db.showMinimapNotes,
     "options are back where they started")
@@ -1989,4 +1989,70 @@ do
     ns.RecordNode("Peacebloom", "failed", false, "herb")
     check(said == "Didn't get Peacebloom. Spot saved.", "a cast that failed: " .. tostring(said))
     P.map, P.x, P.y, ns.Chatter = savedMap, savedX, savedY, chatter
+end
+
+-- 0.32.0: herbs, ore, chests and the fishing bobber glow on their plates.
+do
+    local cvars = { softTargetInteract = "1", SoftTargetIconGameObject = "0", SoftTargetInteractRange = "10", rotateMinimap = "0" }
+    local realGet = C_CVar.GetCVar
+    C_CVar.GetCVar = function(name) return cvars[name] end
+    C_CVar.SetCVar = function(name, value) cvars[name] = value end
+    check(ns.db.reachGlow == true and ns.db.reachSound == false, "the glow is on by default, its sound off")
+    ns.db.markerSaved = nil
+    local changed = ns.ApplyMarkers()
+    check(changed == 3 and cvars.SoftTargetIconGameObject == "1" and cvars.softTargetInteract == "3" and cvars.SoftTargetInteractRange == "15", "the glow turns on the game's interact markers: " .. changed)
+    check(ns.db.markerSaved.SoftTargetIconGameObject == "0" and ns.db.markerSaved.softTargetInteract == "1", "the player's earlier values are kept")
+    check(ns.ApplyMarkers() == 0 and ns.db.markerSaved.softTargetInteract == "1", "applying again changes nothing and keeps the first saved values")
+    ns.db.reachGlow = false
+    ns.ApplyMarkers()
+    check(cvars.SoftTargetIconGameObject == "0" and cvars.softTargetInteract == "1" and cvars.SoftTargetInteractRange == "10" and ns.db.markerSaved == nil, "turning it off puts the earlier values back")
+    cvars.SoftTargetInteractRange = "30"
+    ns.db.reachGlow = true
+    local realLock = InCombatLockdown
+    InCombatLockdown = function() return true end
+    check(ns.ApplyMarkers() == 0 and cvars.SoftTargetIconGameObject == "0", "nothing is changed in a fight")
+    InCombatLockdown = realLock
+    ns.MarkersAfterFight()
+    check(cvars.SoftTargetIconGameObject == "1", "it is done when the fight ends")
+    check(cvars.SoftTargetInteractRange == "30", "a bigger interact range someone set stays")
+
+    -- Plates: nameplate1 a herb (in reach), 2 ore, 3 a chest, 4 the bobber, 5 a mailbox.
+    local plates = {}
+    for i = 1, 5 do plates[i] = CreateFrame("Frame"); plates[i].UnitFrame = { unit = "nameplate" .. i } end
+    local realPlates, realHas, realIsUnit = C_NamePlate, ns.HasProfession, UnitIsUnit
+    C_NamePlate = {
+        GetNamePlateForUnit = function(unit) return plates[tonumber(unit:match("%d+$") or 0)] end,
+        GetNamePlates = function() local list = {}; for _, p in pairs(plates) do list[#list + 1] = p end; return list end,
+    }
+    ns.HasProfession = function(kind) return kind == "herb" end
+    UNITS.nameplate1 = { name = "Silverleaf", guid = "GameObject-0-1-2-3-1618-9" }
+    UNITS.nameplate2 = { name = "Copper Vein", guid = "GameObject-0-1-2-3-1731-9" }
+    UNITS.nameplate3 = { name = "Battered Chest", guid = "GameObject-0-1-2-3-2843-9" }
+    UNITS.nameplate4 = { name = "Fishing Bobber", guid = "GameObject-0-1-2-3-35591-9" }
+    UNITS.nameplate5 = { name = "Mailbox", guid = "GameObject-0-1-2-3-32349-9" }
+    UnitIsUnit = function(a, b) return a == "nameplate1" and b == "softinteract" end
+    check(ns.IsBobber("nameplate4") and not ns.IsBobber("nameplate1"), "the bobber is known by its object number")
+    check(ns.GlowKind("nameplate1") == "herb" and ns.GlowKind("nameplate2") == nil and ns.GlowKind("nameplate3") == "chest"
+        and ns.GlowKind("nameplate4") == "bobber" and ns.GlowKind("nameplate5") == nil,
+        "herbs glow for a herbalist, ore not without Mining, chests and the bobber always, a mailbox never")
+    local count, reached, sounds = ns.glowCount, ns.reachGlows, SOUNDS
+    NOW = NOW + 100
+    for i = 1, 5 do ns.UpdateGlow("nameplate" .. i) end
+    check(ns.glowCount == count + 3, "three plates glow: " .. (ns.glowCount - count))
+    check(ns.reachGlows == reached + 1 and SOUNDS == sounds, "the herb in reach is noticed, with no sound by default")
+    ns.RefreshGlows()
+    check(ns.glowCount == count + 3 and ns.reachGlows == reached + 1, "looking again changes nothing, and the same herb isn't noticed twice")
+    ns.PlateRemoved("nameplate3"); plates[3] = nil
+    check(ns.glowCount == count + 2, "a plate going away takes its glow")
+    UNITS.nameplate1 = { name = "Wilted Peacebloom", guid = "GameObject-0-1-2-3-1617-9" }
+    ns.db.reachSound = true
+    ns.UpdateGlow("nameplate1")
+    check(ns.reachGlows == reached + 2 and SOUNDS == sounds + 1 and ns.glowCount == count + 2, "a new herb in reach, with the sound on, plays it")
+    ns.db.reachGlow = false
+    ns.ApplyMarkers()
+    check(ns.glowCount == count, "turning the glow off takes every glow away")
+    ns.db.reachGlow, ns.db.reachSound = true, false
+    for i = 1, 5 do UNITS["nameplate" .. i] = nil end
+    C_NamePlate, ns.HasProfession, UnitIsUnit = realPlates, realHas, realIsUnit
+    C_CVar.GetCVar, C_CVar.SetCVar = realGet, nil
 end

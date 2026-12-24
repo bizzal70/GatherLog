@@ -342,6 +342,10 @@ local function CreatePanel(window, topOffset)
         function() return ns.db.tomtom ~= false end, function(v) ns.db.tomtom = v; if not v then ns.TomTomClear() end end), right)
     Place(CreateCheckbox(panel, "Sound on reaching a stop",
         function() return ns.db.sound end, function(v) ns.db.sound = v end), right)
+    Place(CreateCheckbox(panel, "Nodes and the fishing bobber glow",
+        function() return ns.db.reachGlow end, function(v) ns.db.reachGlow = v; ns.ApplyMarkers() end), right)
+    Place(CreateCheckbox(panel, "Sound when a node is in reach",
+        function() return ns.db.reachSound end, function(v) ns.db.reachSound = v end), right)
     Place(CreateCheckbox(panel, "Record nodes pointed at on the minimap",
         function() return ns.db.minimapDetect end, function(v) ns.db.minimapDetect = v end), right)
     Place(CreateCheckbox(panel, "Show finds in a banner, not in chat",

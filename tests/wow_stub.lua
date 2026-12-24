@@ -242,3 +242,9 @@ function LoadAddon(dir, name, files)
     end
     return ns
 end
+strsplit = strsplit or function(sep, text)
+    local parts = {}
+    for part in (text .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do parts[#parts + 1] = part end
+    return unpack(parts)
+end
+UnitIsUnit = UnitIsUnit or function(a, b) return a == b end

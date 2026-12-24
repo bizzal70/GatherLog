@@ -1,5 +1,12 @@
 # GatherLog
 
+## 0.32.0
+
+- **Herbs, ore, fishing pools, chests and your fishing bobber now glow in the world.** A soft star sits on each one this character can gather, coloured by kind, and the one in reach (the one your interact button would use) glows bigger. Herbs show from about 15 yards.
+- It uses the game's own interact markers, so GatherLog turns those on. Your earlier settings are kept and come back when you turn the glow off (Options, or /glog glow). It can't change them in a fight, so then it waits for the fight to end.
+- The game gives addons no signal when a fish bites, so the bobber glows the whole time it floats. Watch for the splash.
+- Optional sound when a node comes into reach: /glog glow sound, or the box in Options.
+
 ## 0.31.6
 
 - **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
