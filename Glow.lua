@@ -5,9 +5,10 @@ local _, ns = ...
 --
 -- How: the game's interact markers (its "soft target" settings) give
 -- nearby objects a nameplate, which follows the object on screen. A glow
--- of GatherLog's own is put on the plate of every node this character can
+-- of GatherLog's own (small twinkles, like the game's quest sparkle) is
+-- put on the plate of every node this character can
 -- gather (chests and the bobber always), and the one in reach (the
--- object the interact key would use) glows brighter, with a sound if
+-- object the interact key would use) gets more twinkles, with a sound if
 -- wanted. Other Forever addons (Node Sight, Glowing Nodes) work this way.
 --
 -- The game settings changed are kept as they were and put back when the
@@ -133,16 +134,61 @@ end
 -- The glow on a plate
 ---------------------------------------------------------------------------
 
--- Blizzard's own textures (Interface\Cooldown): a soft star and the
--- cooldown's finish burst.
+-- The look: like the game's own sparkle on quest objects, a few small warm
+-- twinkles around the object that flicker on and off and drift upwards,
+-- each at its own moment. Blizzard's soft star (Interface\Cooldown\star4).
 local STAR = "Interface\\Cooldown\\star4"
-local BURST = "Interface\\Cooldown\\starburst"
--- Where the glow sits: the plate floats above the object, so the glow is
+-- Where the twinkles sit: the plate floats above the object, so they are
 -- set below it; the bobber's plate sits on the water.
-local NODE_OFFSET, BOBBER_OFFSET = -55, 0
+local NODE_OFFSET, BOBBER_OFFSET = -45, 0
+local AREA_W, AREA_H = 46, 30        -- the oval the twinkles appear in
+local TWINKLES, NEAR_TWINKLES = 7, 12 -- how many: around a node, and the one in reach
+-- Warm white-gold, like the quest sparkle, with a touch of the kind's colour.
+local GOLD = { 1, 0.9, 0.55 }
+local TINT = 0.25
 
 local glows = {}   -- plate -> its glow frame
 local spare = {}   -- glow frames not in use
+
+local random = math.random
+
+-- A twinkle: fades and grows in, then fades out while drifting up; when it
+-- is done it moves to a new spot and comes back after a short pause.
+local function NewTwinkle(frame)
+    local star = frame:CreateTexture(nil, "OVERLAY")
+    star:SetTexture(STAR)
+    if star.SetBlendMode then star:SetBlendMode("ADD") end
+    star:SetAlpha(0)
+    local group = star:CreateAnimationGroup()
+    local fadeIn = group:CreateAnimation("Alpha")
+    fadeIn:SetFromAlpha(0); fadeIn:SetToAlpha(0.95); fadeIn:SetDuration(0.3); fadeIn:SetOrder(1)
+    local riseIn = group:CreateAnimation("Translation")
+    riseIn:SetOffset(0, 4); riseIn:SetDuration(0.3); riseIn:SetOrder(1)
+    local fadeOut = group:CreateAnimation("Alpha")
+    fadeOut:SetFromAlpha(0.95); fadeOut:SetToAlpha(0); fadeOut:SetDuration(0.7); fadeOut:SetOrder(2)
+    local riseOut = group:CreateAnimation("Translation")
+    riseOut:SetOffset(0, 10); riseOut:SetDuration(0.7); riseOut:SetOrder(2)
+    local twinkle = { star = star, group = group, first = { fadeIn, riseIn } }
+    local function Place()
+        -- Anywhere in the oval, more often near its middle.
+        local angle, reach = random() * 6.2832, math.sqrt(random())
+        star:ClearAllPoints()
+        star:SetPoint("CENTER", frame, "CENTER", math.cos(angle) * reach * AREA_W / 2, math.sin(angle) * reach * AREA_H / 2)
+        local size = 9 + random() * 9
+        star:SetSize(size, size)
+        local pause = random() * 0.9
+        for _, animation in ipairs(twinkle.first) do
+            if animation.SetStartDelay then animation:SetStartDelay(pause) end
+        end
+    end
+    twinkle.Place = Place
+    group:SetScript("OnFinished", function()
+        if not twinkle.on then return end
+        Place()
+        group:Play()
+    end)
+    return twinkle
+end
 
 -- With the controller UI on, the game watches CreateFrame and a frame made
 -- with a parent inside an open window taints it, so the frame is made
@@ -150,34 +196,27 @@ local spare = {}   -- glow frames not in use
 local function NewGlow()
     local frame = CreateFrame("Frame")
     frame:Hide()
-    frame:SetSize(64, 64)
+    frame:SetSize(AREA_W, AREA_H)
     frame:EnableMouse(false)
-    local soft = frame:CreateTexture(nil, "ARTWORK")
-    soft:SetTexture(STAR)
-    soft:SetPoint("CENTER")
-    soft:SetSize(64, 64)
-    if soft.SetBlendMode then soft:SetBlendMode("ADD") end
-    local burst = frame:CreateTexture(nil, "OVERLAY")
-    burst:SetTexture(BURST)
-    burst:SetPoint("CENTER")
-    burst:SetSize(40, 40)
-    if burst.SetBlendMode then burst:SetBlendMode("ADD") end
-    frame.soft, frame.burst = soft, burst
-
-    -- A slow breath, and the burst turning.
-    local breathe = soft:CreateAnimationGroup()
-    if breathe.SetLooping then breathe:SetLooping("BOUNCE") end
-    local fade = breathe:CreateAnimation("Alpha")
-    fade:SetFromAlpha(0.45); fade:SetToAlpha(1); fade:SetDuration(0.9)
-    local spin = burst:CreateAnimationGroup()
-    if spin.SetLooping then spin:SetLooping("REPEAT") end
-    local turn = spin:CreateAnimation("Rotation")
-    if turn then
-        if turn.SetDegrees then turn:SetDegrees(-360) end
-        turn:SetDuration(6)
-    end
-    frame.breathe, frame.spin = breathe, spin
+    frame.twinkles = {}
+    for index = 1, NEAR_TWINKLES do frame.twinkles[index] = NewTwinkle(frame) end
     return frame
+end
+
+local function SetTwinkles(frame, count, r, g, b)
+    for index, twinkle in ipairs(frame.twinkles) do
+        twinkle.star:SetVertexColor(r, g, b)
+        local wanted = index <= count
+        if wanted and not twinkle.on then
+            twinkle.on = true
+            twinkle.Place()
+            twinkle.group:Play()
+        elseif not wanted and twinkle.on then
+            twinkle.on = false
+            twinkle.group:Stop()
+            twinkle.star:SetAlpha(0)
+        end
+    end
 end
 
 ns.glowCount = 0       -- plates glowing now (for the tests and debug)
@@ -193,25 +232,23 @@ local function ShowGlow(plate, unit, kind)
         ns.glowCount = ns.glowCount + 1
     end
     local r, g, b = KindColour(kind)
-    frame.soft:SetVertexColor(r, g, b)
-    frame.burst:SetVertexColor(r, g, b)
+    r = GOLD[1] * (1 - TINT) + r * TINT
+    g = GOLD[2] * (1 - TINT) + g * TINT
+    b = GOLD[3] * (1 - TINT) + b * TINT
     frame:ClearAllPoints()
     frame:SetPoint("CENTER", plate, "BOTTOM", 0, kind == "bobber" and BOBBER_OFFSET or NODE_OFFSET)
-    -- The one in reach: bigger.
+    -- The one in reach: more twinkles.
     local picked = UnitIsUnit and UnitIsUnit(unit, "softinteract")
     local near = ns.IsUsable(picked) and picked == true
-    frame:SetScale(near and 1.5 or 1)
     frame:Show()
-    frame.breathe:Play()
-    frame.spin:Play()
+    SetTwinkles(frame, near and NEAR_TWINKLES or TWINKLES, r, g, b)
     return near
 end
 
 local function HideGlow(plate)
     local frame = plate and glows[plate]
     if not frame then return end
-    frame.breathe:Stop()
-    frame.spin:Stop()
+    SetTwinkles(frame, 0, 1, 1, 1)
     frame:Hide()
     frame:ClearAllPoints()
     frame:SetParent(nil)

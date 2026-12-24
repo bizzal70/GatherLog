@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.32.1
+
+- **The glow now looks like the game's own sparkle on quest objects.** Instead of one big star, a few small warm twinkles flicker on and off and drift upwards around each herb, vein, chest, pool and your bobber, with a touch of that kind's colour. The one in reach gets more of them.
+
 ## 0.32.0
 
 - **Herbs, ore, fishing pools, chests and your fishing bobber now glow in the world.** A soft star sits on each one this character can gather, coloured by kind, and the one in reach (the one your interact button would use) glows bigger. Herbs show from about 15 yards.
