@@ -135,6 +135,8 @@ Everything is saved on your own computer, in the game's saved-settings folder, a
 
 ## Controller and key bindings
 
+With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo).
+
 With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. On the window's Notes page, B goes back to the lists first. Y presses the main button where one shows a Y: **Import**, **Save** in the map note box, and **Add a note here** on the Notes page.
 
 Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route**, **Hide or show all pins**, **Pin the last rare on the map** and **Add a map note here**. Put them on controller buttons or keys as you like.

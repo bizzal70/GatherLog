@@ -1,5 +1,12 @@
 # GatherLog
 
+## 0.33.0
+
+- **With a controller, a line under the window says what each button does right now,** and changes as you move. The pictures match your controller: Cross and Circle on PlayStation, A and B on Xbox, Nintendo's own letters. They only show while the game's controller cursor is on the window.
+- The line at the top no longer runs under "This character has not learned Herbalism".
+- Distances in the list of best places are shorter, so they are no longer cut off. The full trip is still at the bottom and in the tooltip.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.32.2
 
 - **Fixed with a controller: B could stop working after you wrote a note.** Closing the note box, with Save or Cancel, didn't hand B and the cursor back to the game. Now it does.

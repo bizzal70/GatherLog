@@ -141,6 +141,13 @@ local function TravelText(zone)
     return Num(zone.travel) .. " yd in a straight line"
 end
 
+-- Short, for the list: "3,840+" is as the crow flies, so at least that far.
+local function ShortTravel(zone)
+    if not zone.travel then return "no known way" end
+    if zone.here and zone.travel < 50 then return "you are here" end
+    return Num(zone.travel) .. ((zone.here or zone.via) and " yd away" or "+ yd away")
+end
+
 -- Explains how the score was reached.
 local function ZoneOnEnter(row)
     local zone = row.item
@@ -236,7 +243,7 @@ local function ConfigureZoneRow(row, zone)
     local isSelected = zone == selectedZone
     row.rank:SetText(zone.rank)
     row.title:SetText(zone.name)
-    row.detail:SetText(("%s nodes   %s yd loop   %s"):format(Num(zone.nodeCount), Num(zone.loop), TravelText(zone)))
+    row.detail:SetText(("%s nodes   %s yd loop   %s"):format(Num(zone.nodeCount), Num(zone.loop), ShortTravel(zone)))
     row.score:SetText(("%.1f"):format(zone.score))
     row.bar:SetWidth(math.max(1, SCORE_BAR_WIDTH * math.min(1, zone.score / topScore)))
     row.tags:SetText(TagText(zone))
@@ -560,6 +567,7 @@ local function CreateWindow()
     notesButton:SetHeight(24)
     notesButton:SetPoint("RIGHT", pinsButton, "LEFT", -4, 0)
     -- With a controller, B shuts the notes page first, then the window.
+    window.padHints = function() return { close = ns.IsNotesPageShown() and "Back" or nil } end
     window.padBack = function()
         if ns.IsNotesPageShown() then
             SetNotesOpen(false)
@@ -580,6 +588,7 @@ local function CreateWindow()
     statsLabel:SetPoint("LEFT", PADDING, 0)
     skillLabel = Label(stats, "GameFontDisableSmall", "RIGHT")
     skillLabel:SetPoint("RIGHT", -PADDING, 0)
+    statsLabel:SetPoint("RIGHT", skillLabel, "LEFT", -12, 0)   -- cut short, never over it
 
     local kinds = ns.KindList()
     local tabWidth = (TYPE_WIDTH - 2 * (#kinds - 1)) / #kinds
