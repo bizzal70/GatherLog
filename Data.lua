@@ -219,6 +219,8 @@ function ns.ImportData(text)
         end
     end
 
+    -- Text exported before 0.35.0 can bring wrong names back.
+    ns.Try("TidyNames", ns.TidyNames, ns.db)
     ns.RebuildKnownNames()
     ns.RefreshPins()
     ns.RefreshWindow()

@@ -1639,6 +1639,65 @@ do
     C_Item, C_TradeSkillUI = nil, nil
 end
 
+-- 0.35.0: a refusal only counts for something that reads as that kind, and
+-- the wrong names saved before are cleared.
+do
+    local savedDB, knew = ns.db.nodes[77], {}
+    P.map, P.x, P.y = 77, 0.2, 0.2
+    ns.db.nodes[77] = {}
+    local list = ns.db.nodes[77]
+    NOW = NOW + 1000
+    local function Tip(first, second)
+        GameTooltip.__shown = first ~= nil
+        GameTooltipTextLeft1.__shown, GameTooltipTextLeft1.__text = true, first or ""
+        GameTooltipTextLeft2.__shown, GameTooltipTextLeft2.__text = second ~= nil, second or ""
+    end
+    for _, name in ipairs({ "Campfire", "Defias Bandit" }) do
+        Tip(name, "Level 10 Humanoid")
+        Fire("UI_ERROR_MESSAGE", 50, "Requires Herbalism")
+        check(#list == 0 and ns.ClassifyNodeName(name) == nil and ns.db.skills[name] == nil, "refused with another tooltip up: " .. name .. " isn't saved as a herb")
+    end
+    -- An ore's tooltip up while a herb is refused: not a herb either.
+    Tip("Tin Vein", "Mining")
+    Fire("UI_ERROR_MESSAGE", 50, "Requires Herbalism")
+    check(#list == 0, "nor an ore under the cursor")
+    -- The herb used with the interact key is the one that counts.
+    Tip("Defias Bandit", "Level 10 Humanoid")
+    UNITS.softinteract = { name = "Mageroyal", guid = "GameObject-0-7" }
+    Fire("UI_ERROR_MESSAGE", 50, "Requires Herbalism")
+    check(#list == 1 and list[1].names.Mageroyal == 1 and not list[1].names["Defias Bandit"] and list[1].fails == 1, "the herb used with the interact key is saved, not the creature under the cursor")
+    UNITS.softinteract = { name = "Campfire", guid = "GameObject-0-8" }
+    P.x = 0.8
+    Fire("UI_ERROR_MESSAGE", 50, "Requires Herbalism")
+    check(#list == 1, "a highlighted campfire isn't saved")
+    UNITS.softinteract = nil
+    Tip(nil)
+    ns.db.nodes[77] = savedDB
+
+    local function Herb(names, count) return { x = 0.1, y = 0.1, kind = "herb", names = names, count = count or 0, seen = 1 } end
+    local function Ore(names, count) return { x = 0.1, y = 0.1, names = names, count = count or 0 } end
+    local both, mixed, amber, odd, veins = Herb({ Campfire = 2, Peacebloom = 1 }), Herb({ Peacebloom = 3, ["Defias Bandit"] = 1 }, 2),
+        Ore({ ["Large Chunk of Amber"] = 1 }, 1), Herb({ ["Glowing Fern"] = 1 }), Ore({ ["Copper Vein"] = 4 }, 4)
+    local chest = { x = 0.1, y = 0.1, kind = "chest", names = { ["Odd Crate"] = 1 }, count = 0 }
+    local manual = Herb({ ["My secret spot"] = 1 }, 1)
+    local db = { nodes = { [5] = { Herb({ Campfire = 1 }), both, mixed, Herb({ ["Copper Vein"] = 1 }), odd, chest, manual },
+        [6] = { Ore({ ["Kobold Laborer"] = 1 }), amber, veins, Herb({ Campfire = 6 }) } },
+        skills = { Campfire = {}, ["Defias Bandit"] = {}, ["Kobold Laborer"] = { lackedAt = 3 }, ["Copper Vein"] = { lackedAt = 2 },
+            ["Large Chunk of Amber"] = { gotAt = 4 }, Peacebloom = { gotAt = 8 }, ["My secret spot"] = {} } }
+    local spots, names = ns.TidyNames(db)
+    check(spots == 4 and names == 4, "tidy: the wrong spots go: " .. spots .. " spots, " .. names .. " names")
+    check(#db.nodes[5] == 5 and both.names.Peacebloom == 1 and not both.names.Campfire and mixed.count == 2 and mixed.names.Peacebloom == 3 and not mixed.names["Defias Bandit"],
+        "tidy: a herb spot with a wrong name too keeps everything else")
+    check(db.nodes[5][3] == odd and db.nodes[5][4] == chest and db.nodes[5][5] == manual and #db.nodes[6] == 2 and amber.names["Large Chunk of Amber"] and veins.names["Copper Vein"] == 4,
+        "tidy: gathered, added by hand, only seen, and other kinds all stay")
+    check(db.skills.Campfire == nil and db.skills["Kobold Laborer"] == nil and db.skills["Copper Vein"] and db.skills.Peacebloom.gotAt == 8, "tidy: and what was learned about real ones")
+    check(ns.TidyNames(db) == 0, "tidy: a second time finds nothing")
+    local realLocale = GetLocale
+    GetLocale = function() return "deDE" end
+    check(ns.TidyNames({ nodes = { [1] = { Herb({ Zinnader = 1 }) } }, skills = { Zinnader = {} } }) == 0, "tidy: not where the names can't be read")
+    GetLocale = realLocale
+end
+
 -- Saved records are trimmed: old distant guesses go, and a map keeps at
 -- most TRIM_PER_KIND of a kind, least visited first; rares always stay.
 do

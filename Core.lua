@@ -1113,6 +1113,12 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         GatherLogDB.notes = GatherLogDB.notes or {}
         ns.db = GatherLogDB
         ns.MigrateData(ns.db)
+        -- Once: names saved as herbs or ore by mistake before 0.35.0.
+        if not ns.db.tidied then
+            local ok, spots = ns.Try("TidyNames", ns.TidyNames, ns.db)
+            ns.db.tidied = true
+            ns.tidiedSpots = ok and spots or 0   -- said at login
+        end
         ns.Try("TrimNodes", ns.TrimNodes, ns.db)
         ns.RebuildKnownNames()
         self:UnregisterEvent("ADDON_LOADED")
@@ -1123,6 +1129,11 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         end
         for _, init in ipairs(ns.onLogin) do
             init()
+        end
+        if (ns.tidiedSpots or 0) > 0 then
+            ns.Print(("Removed %d spot%s saved as herbs or ore by mistake (a campfire, a creature). Your real ones are untouched."):format(
+                ns.tidiedSpots, ns.tidiedSpots == 1 and "" or "s"))
+            ns.tidiedSpots = nil
         end
         if ns.newInstall then
             ns.newInstall = nil

@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.35.0
+
+- **Campfires and creatures are no longer saved as herbs or ore.** When you tried a herb without Herbalism, GatherLog saved whatever tooltip was on screen, even a bandit's or a campfire's. After that it took every campfire for a herb. Now it only saves a name it knows is a herb or an ore.
+- **Wrong ones already saved are cleared, once, at your next login,** and it says how many. Real herb and ore spots stay, with all their counts. (English game only: in other languages the names can't be checked, but no new wrong ones are added. You can remove one by standing at it and typing `/glog forget herb`.)
+
 ## 0.34.0
 
 - **With a controller, tooltips no longer cover the window.** With room beside the window, the tooltip sits there. With no room, as on a handheld, the list stays clear and the line of button hints says **X Details**: X shows the tooltip under or over the row you're on, and keeps showing it as you move. X again puts it away. X keeps its usual job when there is nothing to show.

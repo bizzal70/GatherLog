@@ -359,6 +359,18 @@ handlers.UNIT_SPELLCAST_INTERRUPTED = CastFailed
 -- Skill errors: refused
 ---------------------------------------------------------------------------
 
+-- The node of that kind that was refused: the one under the cursor, or,
+-- when it was used with the interact key, the one highlighted. Only a name
+-- that reads as that kind counts. Until 0.35.0 any tooltip on screen did, so
+-- a creature under the cursor, or a Campfire, was saved as a herb, and then
+-- every other Campfire was too (seen in saved data, 2026-12-28).
+local function RefusedNode(kind)
+    local name, hovered = HoveredNode()
+    if name and hovered == kind then return name end
+    name = SoftInteractName()
+    if name and ns.ClassifyNodeName(name) == kind then return name end
+end
+
 -- Clicking a node without the skill for it never starts a cast; the game
 -- just shows an error that names the profession.
 function handlers.UI_ERROR_MESSAGE(_, message)
@@ -367,13 +379,81 @@ function handlers.UI_ERROR_MESSAGE(_, message)
     end
     local kind = ProfessionMentioned(message)
     if not kind then return end
-    -- The node is the one under the cursor, or, when it was used with the
-    -- interact key, the one highlighted.
-    local name = HoveredNode() or TargetName(nil) or SoftInteractName()
-    if name and not castGatherer[name] then
+    local name = RefusedNode(kind)
+    if ns.db.debug and not name then ns.Print("that was no node I recognise, so nothing was saved") end
+    if name then
         ns.RecordNode(name, "failed", true, kind, nil, message)
         ns.NoteRefused(name, kind, message)
     end
+end
+
+---------------------------------------------------------------------------
+-- Clearing out what that saved
+---------------------------------------------------------------------------
+
+-- Takes the names saved by mistake (see RefusedNode) out of the ore and herb
+-- records. A name goes when it reads as another kind's ("Copper Vein" among
+-- the herbs), or when it reads as neither, was refused, and was never
+-- gathered. A spot that has other names too stays, without the wrong one.
+-- English clients only: elsewhere the names can't be judged by reading them.
+-- Returns how many spots went, and how many names.
+function ns.TidyNames(db)
+    local locale = GetLocale and GetLocale() or "enUS"
+    if locale ~= "enUS" and locale ~= "enGB" then return 0, 0 end
+    local skills = db.skills or {}
+    local function Fits(name, but)
+        for _, gatherer in ipairs(order) do
+            if gatherer ~= but and ns.NameFits(gatherer, name) then return true end
+        end
+        return false
+    end
+    -- Gathered under that name: it was the spot's main name.
+    local gathered = {}
+    for _, nodes in pairs(db.nodes or {}) do
+        for _, node in ipairs(nodes) do
+            if (node.count or 0) > 0 then
+                local most = 0
+                for _, times in pairs(node.names or {}) do most = math.max(most, times) end
+                for name, times in pairs(node.names or {}) do
+                    if times == most then gathered[ns.NodeProfession(node) .. "/" .. name] = true end
+                end
+            end
+        end
+    end
+    local wrong, spots, names = {}, 0, 0
+    local function Wrong(name, kind)
+        local key = kind .. "/" .. name
+        if wrong[key] == nil then
+            local gatherer = gatherers[kind]
+            local bad = false
+            if gatherer and gatherer.professionWords and not gathered[key] and not ns.NameFits(gatherer, name) then
+                local skill = skills[name]
+                bad = Fits(name, gatherer) or (skill ~= nil and skill.gotAt == nil)
+            end
+            wrong[key] = bad
+            if bad then names = names + 1 end
+        end
+        return wrong[key]
+    end
+    for _, nodes in pairs(db.nodes or {}) do
+        for index = #nodes, 1, -1 do
+            local node = nodes[index]
+            local kind = ns.NodeProfession(node)
+            local took = false
+            for name in pairs(node.names or {}) do
+                if Wrong(name, kind) then node.names[name], took = nil, true end
+            end
+            if took and not next(node.names) then
+                table.remove(nodes, index)
+                spots = spots + 1
+            end
+        end
+    end
+    for key, bad in pairs(wrong) do
+        local name = key:match("/(.*)$")
+        if bad and not Fits(name) then skills[name] = nil end
+    end
+    return spots, names
 end
 
 ---------------------------------------------------------------------------
