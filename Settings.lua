@@ -151,7 +151,7 @@ end
 local function CreateCheckbox(parent, text, get, set, r, g, b)
     local UI = ns.UI
     local box = CreateFrame("Button", nil, parent)
-    box:SetSize(300, 22)
+    box:SetSize(300, 21)
     local hover = box:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.05)
@@ -318,7 +318,10 @@ local function CreatePanel(window, topOffset)
     end
     local routeNote = UI.Label(panel, "GameFontDisableSmall")
     routeNote:SetPoint("TOPLEFT", left, y - 4)
-    routeNote:SetText("Stops on the route you are following are always shown.\nEvery character still records every node it sees.")
+    routeNote:SetWidth(right - left - 16)
+    routeNote:SetJustifyH("LEFT")
+    routeNote:SetWordWrap(true)
+    routeNote:SetText("Stops on your route always show.\nEvery character records every node it sees.")
     y = y - 44
     local rareHeading = UI.Heading(panel, "RARE ALERT")
     rareHeading:SetPoint("TOPLEFT", left, y)
@@ -335,7 +338,9 @@ local function CreatePanel(window, topOffset)
     local guideHeading = UI.Heading(panel, "GUIDANCE AND RECORDING")
     guideHeading:SetPoint("TOPLEFT", right, top)
     y = top - 22
-    line = 24
+    line = 21
+    -- Everything here has to end above the window's edge (tested).
+    local wide, half, pitch = 372, 182, 31
     Place(CreateCheckbox(panel, "In-world marker on the next stop",
         function() return ns.db.beacon end, function(v) ns.db.beacon = v end), right)
     Place(CreateCheckbox(panel, "TomTom's arrow too, when it's installed",
@@ -356,31 +361,32 @@ local function CreatePanel(window, topOffset)
         function() return not ns.db.navHidden end, function(v) ns.db.navHidden = not v end), right)
     Place(CreateCheckbox(panel, "Lock the route panel in place",
         function() return ns.db.navLocked end, function(v) ns.db.navLocked = v end), right)
-    y = y - 6
-    skipButton = UI.CreateButton(panel, "", 320, false, CycleSkip)
+    y = y - 4
+    skipButton = UI.CreateButton(panel, "", wide, false, CycleSkip)
     skipButton:SetPoint("TOPLEFT", right, y)
-    y = y - 44
+    y = y - 36
 
     local dataHeading = UI.Heading(panel, "YOUR RECORDS")
     dataHeading:SetPoint("TOPLEFT", right, y)
-    y = y - 22
-    local export = UI.CreateButton(panel, "Export", 156, false, ShowExport)
+    y = y - 19
+    local export = UI.CreateButton(panel, "Export", half, false, ShowExport)
     export:SetPoint("TOPLEFT", right, y)
-    local import = UI.CreateButton(panel, "Import", 156, false, ShowImport)
+    local import = UI.CreateButton(panel, "Import", half, false, ShowImport)
     import:SetPoint("LEFT", export, "RIGHT", 8, 0)
-    y = y - 36
-    forgetButton = UI.CreateButton(panel, "", 236, false, ForgetPressed)
+    y = y - pitch
+    forgetButton = UI.CreateButton(panel, "", 288, false, ForgetPressed)
     forgetButton:SetPoint("TOPLEFT", right, y)
     undoButton = UI.CreateButton(panel, "Undo", 76, false, UndoPressed)
     undoButton:SetPoint("LEFT", forgetButton, "RIGHT", 8, 0)
     RefreshForgetButtons()
-    y = y - 36
-    deleteZoneButton = UI.CreateButton(panel, "", 320, false, DeleteZoneRecords)
+    y = y - pitch
+    deleteZoneButton = UI.CreateButton(panel, "", wide, false, DeleteZoneRecords)
     deleteZoneButton:SetPoint("TOPLEFT", right, y)
     ResetDeleteButton()
-    y = y - 36
-    local resetButton = UI.CreateButton(panel, "Put every window back in its place", 320, false, function() ns.ResetPositions() end)
+    y = y - pitch
+    local resetButton = UI.CreateButton(panel, "Put every window back in its place", wide, false, function() ns.ResetPositions() end)
     resetButton:SetPoint("TOPLEFT", right, y)
+    ns.optionsBottom, ns.optionsRight = 28 - y, right + wide   -- for the tests
 end
 
 -- Shows or hides the options page over the main window's lists. Returns

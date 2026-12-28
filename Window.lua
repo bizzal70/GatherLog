@@ -16,7 +16,7 @@ local ACCENT_R, ACCENT_G, ACCENT_B = unpack(UI.ACCENT)
 
 local window, typeList, zoneList, contextLabel, statsLabel, emptyText
 local skillLabel, optionsButton, pinsButton, notesButton
-local summaryTitle, summaryDetail, startButton, mapButton, stopButton
+local summaryTitle, summaryDetail, startButton, mapButton, stopButton, panelButton
 local zoneHeading
 local tabs = {}
 local profession = "ore"   -- which tab is showing; the key of a kind
@@ -268,6 +268,8 @@ end
 local function UpdateFooter()
     local _, route = ns.GetRoute()
     stopButton:SetShown(route ~= nil)
+    -- With a controller: into the route panel, for Skip and Stop.
+    panelButton:SetShown(route ~= nil and not ns.db.navHidden and ns.PadHints.PadUI())
 
     if selectedZone then
         summaryTitle:SetText(("%s  |cffb0b0b0for %s|r"):format(selectedZone.name, SelectionText()))
@@ -641,14 +643,21 @@ local function CreateWindow()
     mapButton:SetPoint("RIGHT", startButton, "LEFT", -8, 0)
     stopButton = CreateButton(footer, "Stop route", 96, false, StopActiveRoute)
     stopButton:SetPoint("RIGHT", mapButton, "LEFT", -8, 0)
+    panelButton = CreateButton(footer, "Use panel", 96, false, function()
+        window:Hide()
+        -- Once the window has let go of the controller.
+        C_Timer.After(0.1, function() ns.UseRoutePanel() end)
+    end)
+    panelButton:SetPoint("RIGHT", stopButton, "LEFT", -8, 0)
+    ns.usePanelButton = panelButton
 
     summaryTitle = Label(footer, "GameFontNormal")
     summaryTitle:SetPoint("TOPLEFT", PADDING + 2, -11)
-    summaryTitle:SetPoint("RIGHT", stopButton, "LEFT", -10, 0)
+    summaryTitle:SetPoint("RIGHT", panelButton, "LEFT", -10, 0)
     summaryTitle:SetTextColor(1, 1, 1)
     summaryDetail = Label(footer, "GameFontDisableSmall")
     summaryDetail:SetPoint("BOTTOMLEFT", PADDING + 2, 11)
-    summaryDetail:SetPoint("RIGHT", stopButton, "LEFT", -10, 0)
+    summaryDetail:SetPoint("RIGHT", panelButton, "LEFT", -10, 0)
 end
 
 function ns.ToggleWindow()

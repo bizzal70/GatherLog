@@ -1,4 +1,5 @@
 local ns = LoadAddon(ADDON_DIR, "GatherLog")
+FIRST_PANEL, FIRST_USE = GatherLogRoutePanel, GatherLog_Use   -- later tests load the addon again
 local P = PLAYER
 local function check(cond, what) if not cond then error("CHECK FAILED: " .. what, 2) end; io.write("pass  ", what, "\n") end
 local function mine(name, guid, ok)
@@ -1000,6 +1001,7 @@ do
     Fire("PLAYER_REGEN_DISABLED")
     check(bound[w] == nil, "when a fight starts, B is handed back at once")
     Fire("PLAYER_REGEN_ENABLED")
+    for _ = 1, 12 do ns.DPad.WaitTick(nil, 0.1) end   -- thumbs still for a second
     check(bound[w] == "PAD2", "and borrowed again once the fight is over")
     -- Looting mid-fight: B was handed back already; no binding call now
     -- (the game refuses it in a fight and says "Interface action failed").
@@ -1011,6 +1013,7 @@ do
     check(calls == 0, "looting in a fight doesn't touch the bindings")
     Fire("LOOT_CLOSED"); IN_COMBAT = false; Fire("PLAYER_REGEN_ENABLED")
     ClearOverrideBindings = clear
+    for _ = 1, 12 do ns.DPad.WaitTick(nil, 0.1) end
     check(bound[w] == "PAD2", "after the fight and the loot, B closes the window again")
     w:Hide(); w.__scripts.OnHide(w)
 end
@@ -1479,7 +1482,7 @@ do
     InputUtil = { IsGamepadUIEnabled = function() return true end }
     ns.RareSpotted("Mor'Ladim", mapID, 0.3, 0.3)
     local hint = GatherLogRareBanner.hint:GetText()
-    check(GatherLogRareBanner.hint:IsShown() and hint:find("/glog pin", 1, true) and hint:find("Pin the last rare on the map", 1, true),
+    check(GatherLogRareBanner.hint:IsShown() and not hint:find("/glog", 1, true) and hint:find("Use GatherLog with a controller", 1, true),
         "with a controller the banner says how to pin it: " .. hint)
     -- With a key set: that key.
     GetBindingKey = function(action) if action == "GATHERLOG_PINRARE" then return "PADRSHOULDER" end end
@@ -1487,10 +1490,21 @@ do
     ns.RareSpotted("Foulmane", mapID, 0.3, 0.3)
     hint = GatherLogRareBanner.hint:GetText()
     check(hint == "Press RB to pin it on the map", "and names the key once one is set: " .. hint)
+    -- The one controller button comes first, and pins it too.
+    GetBindingKey = function(action) if action == "GATHERLOG_USE" then return "PADLTRIGGER" elseif action == "GATHERLOG_PINRARE" then return "PADRSHOULDER" end end
+    GetBindingText = function(key) return key == "PADLTRIGGER" and "LT" or key end
+    ns.RareSpotted("Foulmane Two", mapID, 0.4, 0.4)
+    check(GatherLogRareBanner.hint:GetText() == "Press LT to pin it on the map", "the one GatherLog button is named first")
+    WAYPOINT = nil
+    GatherLog_Use()
+    check(WAYPOINT ~= nil and WAYPOINT[2] == 0.4 and not GatherLogRareBanner:IsShown() and not ns.IsWindowShown(), "and pins the rare on the banner, nothing else")
+    WAYPOINT = nil
+    ns.RareSpotted("Foulmane", mapID, 0.3, 0.3)
+    ns.RareSpotted("Foulmane Three", mapID, 0.3, 0.3)
     -- The key (and /glog pin) puts the pin on it and says so.
     GatherLog_PinRare()
     check(WAYPOINT ~= nil and WAYPOINT[2] == 0.3 and not GatherLogRareBanner:IsShown(), "the key pins the last rare and closes the banner")
-    check(tostring(PRINTED[#PRINTED]):find("Map pin on Foulmane", 1, true), "and says so in chat: " .. tostring(PRINTED[#PRINTED]))
+    check(tostring(PRINTED[#PRINTED]):find("Map pin on Foulmane Three", 1, true), "and says so in chat: " .. tostring(PRINTED[#PRINTED]))
     check(BINDING_NAME_GATHERLOG_PINRARE == "Pin the last rare on the map", "the binding is named in Key Bindings")
     local h = assert(io.open(ADDON_DIR .. "/Bindings.xml", "r")); local xml = h:read("*a"); h:close()
     check(xml:find('name="GATHERLOG_PINRARE"', 1, true) and xml:find("GatherLog_PinRare()", 1, true), "Bindings.xml lists it")
@@ -1510,6 +1524,105 @@ do
     InputUtil, GetBindingKey, GetBindingText = nil, nil, nil
     time = realTime
     WAYPOINT = nil
+end
+
+-- 0.36.0: the route panel leaves the controller alone until asked.
+do
+    local nav, GatherLog_Use = FIRST_PANEL, FIRST_USE
+    local saved = { InputUtil, GamepadMode, GetBindingKey, GetBindingText, SetOverrideBinding, ClearOverrideBindings, SmartNavigation, InCombatLockdown, C_Timer.After }
+    local pad, fighting, list, bound, cursor = true, false, {}, {}, nil
+    InputUtil = { IsGamepadUIEnabled = function() return pad end }
+    InCombatLockdown = function() return fighting end
+    C_Timer.After = function(_, fn) fn() end
+    local manager = { shownFrames = list }
+    function manager:FrameShown(f) list[#list + 1] = f end
+    function manager:FrameHidden(f) for i, x in ipairs(list) do if x == f then table.remove(list, i) return end end end
+    function manager:GetShownFrameCount() return #list end
+    GamepadMode = { FrameControlsManager = manager }
+    SmartNavigation = { RefreshButtonGroups = function() end, SetTargetButtonForFrame = function(_, frame, button) if frame == nav then cursor = button end end }
+    SetOverrideBinding = function(owner, _, key) bound[owner] = bound[owner] or {}; bound[owner][key] = true end
+    ClearOverrideBindings = function(owner) bound[owner] = nil end
+    local function Has() for _, f in ipairs(list) do if f == nav then return true end end return false end
+    local function Free() return not Has() and bound[nav] == nil and not nav.padBrowsing end
+    local mapID = 77
+    ns.db.nodes[77] = {
+        { x = 0.1, y = 0.1, count = 3, first = 0, last = 0, names = { ["Copper Vein"] = 3 } },
+        { x = 0.2, y = 0.2, count = 2, first = 0, last = 0, names = { ["Copper Vein"] = 2 } },
+        { x = 0.3, y = 0.3, count = 1, first = 0, last = 0, names = { ["Tin Vein"] = 1 } },
+    }
+    GetBindingKey = function() end
+    ns.db.toldUse = nil
+    local told = #PRINTED
+    ns.StartRoute(mapID, { ns.db.nodes[77][1], ns.db.nodes[77][2], ns.db.nodes[77][3] }, "ore", 1)
+    nav.__scripts.OnShow(nav)
+    check(nav:IsShown() and Free(), "browse: the panel is up and has none of the controller's buttons")
+    local lines = table.concat(PRINTED, " ", told + 1)
+    check(lines:find("Use panel", 1, true) and ns.db.toldUse, "browse: how to reach it is said")
+    told = #PRINTED; ns.RefreshRoutePanel()
+    check(#PRINTED == told, "browse: once")
+    GetBindingKey = function(action) if action == "GATHERLOG_USE" then return "PADLTRIGGER" end end
+    GetBindingText = function() return "LT" end
+
+    ns.db.navPosition = nil; ns.RefreshRoutePanel()
+    check(nav.__point[1] == "TOP" and nav.__point[5] == -70, "browse: with a controller it starts at the top, clear of the action buttons")
+    ns.db.navPosition = { "LEFT", "LEFT", 5, 6 }; ns.RefreshRoutePanel(true)
+    check(nav.__point[1] == "LEFT", "browse: where you dragged it still wins")
+    ns.db.navPosition = nil
+    local widths, words = {}, 260
+    nav.SetWidth = function(_, w) widths[#widths + 1] = w end
+    nav.title.GetUnboundedStringWidth = function() return words end
+    ns.FitRoutePanel()
+    check(widths[1] == 466, "browse: it widens so long directions fit: " .. tostring(widths[1]))
+    words = 100; ns.FitRoutePanel(); words = 2000; ns.FitRoutePanel()
+    check(#widths == 2 and widths[2] == 520, "browse: it doesn't shrink on the way, nor grow without end")
+    nav.title.GetUnboundedStringWidth = function() return 0 end
+    GatherLog_Use()
+    check(Has() and bound[nav] and bound[nav].PAD2 and nav.padBrowsing, "browse: the button puts the controller in the panel")
+    check(cursor and cursor.label:GetText() == "Skip", "browse: on Skip, not on Stop")
+    local _, _, before = ns.GetRoute()
+    cursor.__scripts.OnClick(cursor)
+    local _, _, after = ns.GetRoute()
+    check(after ~= before and Has(), "browse: A skips, and you stay in the panel")
+    nav.padClose.__scripts.OnClick(nav.padClose)
+    check(Free() and nav:IsShown(), "browse: B gives everything back, and the panel stays")
+    nav.padClose.__scripts.OnClick(nav.padClose)
+    check(nav:IsShown() and nav.SmartNavigationCloseHandler() == true and nav:IsShown(), "browse: a second B never closes the panel")
+    GatherLog_Use(); check(Has(), "browse: in again")
+    GatherLog_Use(); check(Free() and nav:IsShown(), "browse: the same button leaves")
+    GatherLog_Use(); Fire("PLAYER_REGEN_DISABLED")
+    check(Free(), "browse: a fight gives everything back")
+    fighting = true; GatherLog_Use()
+    check(Free() and tostring(PRINTED[#PRINTED]):find("Not in a fight", 1, true), "browse: not in a fight, and it says so")
+    fighting = false; Fire("PLAYER_REGEN_ENABLED")
+    for _ = 1, 15 do ns.DPad.WaitTick(nil, 0.1) end
+    check(Free() and not ns.DPad.Waiting(nav), "browse: nor taken back by itself afterwards")
+    GatherLog_Use(); Fire("LOOT_OPENED")
+    check(Free(), "browse: loot gives everything back")
+    Fire("LOOT_CLOSED"); check(Free(), "browse: and it stays so")
+    GatherLog_Use(); ns.StopRoute(); nav.__scripts.OnHide(nav)
+    check(Free() and not nav:IsShown(), "browse: stopping the route closes it and lets go")
+
+    -- From the window: the footer's button. No route: the button opens it.
+    GatherLog_Use()
+    check(ns.IsWindowShown(), "browse: with no panel up, the button opens GatherLog")
+    check(not ns.usePanelButton:IsShown(), "browse: no route, no Use panel")
+    ns.StartRoute(mapID, { ns.db.nodes[77][1], ns.db.nodes[77][2] }, "ore", 1); nav.__scripts.OnShow(nav)
+    ns.RefreshWindow()
+    check(ns.usePanelButton:IsShown() and Free(), "browse: with a route, Use panel is there")
+    ns.usePanelButton.__scripts.OnClick(ns.usePanelButton)
+    check(not ns.IsWindowShown() and Has(), "browse: it closes the window and goes into the panel")
+    GatherLog_Use()
+    pad = false; GatherLog_Use()
+    check(Free() and ns.IsWindowShown(), "browse: without a controller the button just opens GatherLog")
+    ns.RefreshWindow(); check(not ns.usePanelButton:IsShown(), "browse: and there's no Use panel")
+    ns.ShowOptionsPage()
+    check(ns.optionsBottom <= 438 and ns.optionsRight <= 778, "browse: the options page ends inside its window: " .. ns.optionsBottom .. ", " .. ns.optionsRight)
+    ns.ToggleWindow(); ns.StopRoute(); nav.__scripts.OnHide(nav)
+    local h = assert(io.open(ADDON_DIR .. "/Bindings.xml", "r")); local xml = h:read("*a"); h:close()
+    check(xml:find("GatherLog_Use()", 1, true) and BINDING_NAME_GATHERLOG_USE, "browse: it is in Key Bindings, with a name")
+    ns.db.nodes[77] = nil
+    InputUtil, GamepadMode, GetBindingKey, GetBindingText, SetOverrideBinding, ClearOverrideBindings, SmartNavigation, InCombatLockdown = unpack(saved, 1, 8)
+    C_Timer.After = saved[9]
 end
 
 -- 0.25.0: a route carries on across a /reload.

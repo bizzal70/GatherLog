@@ -301,7 +301,96 @@ local function Held(manager, window)
     return false
 end
 
+-- On screen, not only "open": with the whole screen hidden (a film, Alt+Z)
+-- a window still counts as shown.
+local function Seen(frame)
+    if frame.IsVisible then return frame:IsVisible() and true or false end
+    return frame:IsShown() and true or false
+end
+Pad.Seen = Seen
+
+-- A panel that stays on screen while you play (window.padAsk = true, set
+-- before Pad.Window) leaves the controller alone until Pad.Browse.
+local function Wants(frame) return Seen(frame) and (frame.padAsk ~= true or frame.padBrowsing == true) end
+Pad.Wants = Wants
+
 local windows, late = {}, nil
+
+-- A window that opens by itself (or is still there after a fight) comes up
+-- while your thumbs are busy. Pad.Wait(frame, seconds): it takes no buttons
+-- until every button has been let go of for that long. Until then a press
+-- does what it always does.
+local waiting, waitFrame = {}, nil
+local STUCK = 5   -- the same buttons "held" this long: the controller is telling old news
+
+-- The buttons held now, as one string ("" = none). The sticks don't count:
+-- you may be running.
+local function HeldButtons()
+    local pad = C_GamePad
+    if not (pad and pad.GetDeviceMappedState) then return "" end
+    local ok, state = pcall(pad.GetDeviceMappedState)
+    if not ok or type(state) ~= "table" or type(state.buttons) ~= "table" then return "" end
+    local held = {}
+    for index, down in pairs(state.buttons) do
+        if (not issecretvalue or not issecretvalue(down)) and down == true then
+            -- The list counts from 1, the game's names from 0.
+            local okName, name = pcall(pad.ButtonIndexToBinding, index - 1)
+            name = okName and type(name) == "string" and name or tostring(index)
+            if not name:find("STICK") then held[#held + 1] = name end
+        end
+    end
+    table.sort(held)
+    return table.concat(held, " ")
+end
+Pad.HeldButtons = HeldButtons
+
+local function WaitTick(_, elapsed)
+    elapsed = math.min(elapsed or 0, 0.1)   -- a loading screen is not a pause
+    local held = HeldButtons()
+    for frame, wait in pairs(waiting) do
+        if not frame:IsShown() then
+            waiting[frame] = nil
+        elseif not Seen(frame) then
+            wait.quiet, wait.same = 0, 0
+        else
+            if held ~= wait.held then wait.held, wait.same = held, 0 else wait.same = wait.same + elapsed end
+            if held == "" or wait.same >= STUCK then wait.quiet = wait.quiet + elapsed else wait.quiet = 0 end
+            if wait.quiet >= wait.need then
+                waiting[frame] = nil
+                if frame.padTake then pcall(frame.padTake) end          -- B and the like (PadClose.lua)
+                local info = windows[frame]
+                if info and info.attach then pcall(info.attach) end     -- the cursor
+                if frame.padReady then pcall(frame.padReady) end        -- the window's own words
+            end
+        end
+    end
+    if not next(waiting) then waitFrame:Hide() end
+end
+
+Pad.WaitTick = WaitTick   -- for the tests
+
+function Pad.Wait(frame, seconds)
+    if not frame then return end
+    local wait = waiting[frame]
+    if wait then wait.need, wait.quiet = math.max(wait.need, seconds), 0 return end
+    waiting[frame] = { need = seconds, quiet = 0, same = 0 }
+    if not waitFrame then
+        waitFrame = CreateFrame("Frame")
+        waitFrame:SetScript("OnUpdate", WaitTick)
+    end
+    waitFrame:Show()
+end
+
+-- Whether a frame, or the window it is in, still waits.
+function Pad.Waiting(frame)
+    if not next(waiting) then return false end
+    local steps = 0
+    while frame and steps < 30 do
+        if waiting[frame] then return true end
+        frame, steps = frame.GetParent and frame:GetParent() or nil, steps + 1
+    end
+    return false
+end
 
 -- A window closed by touch or mouse: the game ignores FrameHidden while the
 -- controller is put down, but keeps its list of windows. Back on the
@@ -310,7 +399,7 @@ local windows, late = {}, nil
 local function LetGo()
     local manager = Manager()
     for frame, info in pairs(windows) do
-        if not frame:IsShown() and Held(manager, frame) then pcall(info.detach, true) end
+        if not Wants(frame) and Held(manager, frame) then pcall(info.detach, true) end
     end
 end
 
@@ -319,7 +408,7 @@ function Pad.Window(window)
     windows[window] = { on = false }
     local state = windows[window]
     local function Attach()
-        if state.on or not window:IsShown() or Fighting() or not PadUI() then return end
+        if state.on or not Wants(window) or Pad.Waiting(window) or Fighting() or not PadUI() then return end
         local manager = Manager()
         if not (manager and manager.FrameShown and manager.FrameHidden) then return end
         state.on = pcall(manager.FrameShown, manager, window)
@@ -372,19 +461,68 @@ function Pad.Window(window)
                 C_Timer.After(0.3, function()
                     pcall(LetGo)
                     for frame, info in pairs(windows) do
-                        if frame:IsShown() then pcall(info.attach) end
+                        if Wants(frame) then pcall(info.attach) end
                     end
                 end)
                 return
             end
             pcall(LetGo)   -- the end of a fight
             for frame, info in pairs(windows) do
-                if info.stale and not frame:IsShown() then pcall(info.detach)
-                elseif frame:IsShown() then pcall(info.attach) end
+                if info.stale and not Wants(frame) then pcall(info.detach)
+                elseif Wants(frame) then
+                    Pad.Wait(frame, 1)   -- not in the middle of the last presses of the fight
+                    pcall(info.attach)
+                end
             end
         end)
     end
     if window:IsShown() then pcall(Attach) end
+end
+
+-- Browse: a panel that stays on screen takes the cursor when asked and gives
+-- it back with B, when it goes, when a fight starts or when loot opens.
+-- first: the button the cursor starts on. frame.padBrowse(on) is told.
+-- Returns whether the panel has the controller now.
+local browseWatch
+local function EndBrowse(frame)
+    if not frame.padBrowsing then return end
+    frame.padBrowsing = false
+    if frame.padTake then pcall(frame.padTake) end   -- B goes back
+    local info = windows[frame]
+    if info then pcall(info.detach, Held(Manager(), frame)) end
+    if frame.padBrowse then pcall(frame.padBrowse, false) end
+end
+
+function Pad.Browse(frame, on, first)
+    if not (frame and frame.padAsk and windows[frame]) then return false end
+    if not on then EndBrowse(frame) return false end
+    if frame.padBrowsing then return true end
+    if not Seen(frame) or Fighting() or not PadUI() then return false end
+    if not browseWatch then
+        browseWatch = CreateFrame("Frame")
+        for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "LOOT_OPENED" }) do pcall(browseWatch.RegisterEvent, browseWatch, event) end
+        browseWatch:SetScript("OnEvent", function()
+            for each in pairs(windows) do if each.padBrowsing then pcall(EndBrowse, each) end end
+        end)
+    end
+    if not frame.padBrowseSet then
+        frame.padBrowseSet = true
+        frame:HookScript("OnHide", function() pcall(EndBrowse, frame) end)
+        -- B is "done" here, never "close": the panel stays.
+        frame.padBack = function() EndBrowse(frame) return true end
+    end
+    frame.padBrowsing = true
+    if frame.padTake then pcall(frame.padTake) end
+    pcall(windows[frame].attach)
+    if first and SmartNavigation and SmartNavigation.SetTargetButtonForFrame and C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            if not frame.padBrowsing or Fighting() or not first:IsVisible() then return end
+            pcall(SmartNavigation.RefreshButtonGroups, SmartNavigation, frame)
+            pcall(SmartNavigation.SetTargetButtonForFrame, SmartNavigation, frame, first)
+        end)
+    end
+    if frame.padBrowse then pcall(frame.padBrowse, true) end
+    return true
 end
 
 -- Y presses the main button: Pad.Go(button, rank) marks a button as one Y
@@ -402,7 +540,7 @@ local function GoTarget()
         -- A greyed-out button is passed over: Y pressing it did nothing,
         -- and the game took the press for its own.
         local enabled = not button.IsEnabled or button:IsEnabled()
-        if enabled and button:IsVisible() and (not best or button.yRank < best.yRank) then best = button end
+        if enabled and button:IsVisible() and not Pad.Waiting(button) and (not best or button.yRank < best.yRank) then best = button end
     end
     return best
 end

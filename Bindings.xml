@@ -2,6 +2,9 @@
     <Binding name="GATHERLOG_OPEN" header="GATHERLOG" category="ADDONS">
         GatherLog_ToggleWindow()
     </Binding>
+    <Binding name="GATHERLOG_USE" category="ADDONS">
+        GatherLog_Use()
+    </Binding>
     <Binding name="GATHERLOG_ROUTE" category="ADDONS">
         GatherLog_RouteZone()
     </Binding>

@@ -140,12 +140,14 @@ end
 -- The banner's controller line: which key pins the rare, or how to get one.
 function ns.RarePinHint()
     if not pinTarget or not UsingController() then return nil end
+    local use = ns.UseKey and ns.UseKey()
     local key = GetBindingKey and GetBindingKey("GATHERLOG_PINRARE")
+    if use and not (ns.GetRoute and ns.GetRoute()) then return ("Press %s to pin it on the map"):format(use) end
     if key then
         local name = GetBindingText and GetBindingText(key, "KEY_") or key
         return ("Press %s to pin it on the map"):format(name)
     end
-    return 'Pin it: /glog pin, or a key for "Pin the last rare on the map"'
+    return 'To pin it, set a button: Key Bindings, "Use GatherLog with a controller"'
 end
 
 -- /glog pin and its key: a map pin on the last rare, with a word in chat
@@ -175,6 +177,13 @@ function ns.PinLastRare()
         print("The game wouldn't place a map pin here.")
     end
     return ok
+end
+
+-- The one controller button (Navigator.lua): pins the rare while its banner
+-- is up. A route needs the map pin itself, so then it isn't offered.
+function ns.PinShownRare()
+    if not (banner and banner:IsShown() and pinTarget) or (ns.GetRoute and ns.GetRoute()) then return false end
+    return ns.PinLastRare()
 end
 
 -- For the key binding (Bindings.xml).

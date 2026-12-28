@@ -1,5 +1,14 @@
 # GatherLog
 
+## 0.36.0
+
+- **Use the route panel with a controller.** Choose **Use panel** in GatherLog's window while a route runs. The D-pad moves between Skip and Stop, A presses, and B gives your controller back; the panel stays. You can keep running meanwhile. A gold edge shows when the controller is in the panel. It never takes your buttons unless you ask, and a fight or loot gives them back at once.
+- **One button for all of GatherLog.** Set "Use GatherLog with a controller" in Options, Key Bindings, AddOns. It does what fits: puts a map pin on the rare in the banner, goes into the route panel (and out again), or opens GatherLog. The panel and the banner show which button it is.
+- **The route panel starts at the top of the screen with a controller,** not on top of your action buttons. If you've dragged it somewhere, it stays there.
+- **Directions on the route panel are no longer cut off:** it widens to fit them. Stop now says "Route stopped."
+- **The options page fits its window.** The last buttons hung below it, over the button hints.
+- **Windows leave your buttons alone after a fight** until you've let go of them for a moment, and a window you can't see holds none.
+
 ## 0.35.0
 
 - **Campfires and creatures are no longer saved as herbs or ore.** When you tried a herb without Herbalism, GatherLog saved whatever tooltip was on screen, even a bandit's or a campfire's. After that it took every campfire for a herb. Now it only saves a name it knows is a herb or an ore.

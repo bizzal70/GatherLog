@@ -148,13 +148,25 @@ end
 -- by a separate invisible frame (the driver), shown for as long as there
 -- is a route.
 local NAV_WIDTH, NAV_HEIGHT = 330, 72
+local NAV_MAX_WIDTH = 520
 local NAV_POINT, NAV_X, NAV_Y = "CENTER", 0, -180
+-- With a controller the action buttons are where that is, so it starts at
+-- the top instead, just above the rare banner (RareAlert.lua).
+local PAD_POINT, PAD_X, PAD_Y = "TOP", 0, -70
+local nav
+local function PlacePanel()
+    if ns.PadHints.PadUI() then
+        ns.RestorePosition(nav, "navPosition", PAD_POINT, PAD_X, PAD_Y)
+    else
+        ns.RestorePosition(nav, "navPosition", NAV_POINT, NAV_X, NAV_Y)
+    end
+end
 local BUTTON_WIDTH, BUTTON_HEIGHT = 60, 34
 
 local driver = CreateFrame("Frame", "GatherLogNavigator", UIParent)
 driver:Hide()
 
-local nav = CreateFrame("Frame", "GatherLogRoutePanel", UIParent)
+nav = CreateFrame("Frame", "GatherLogRoutePanel", UIParent)
 nav:SetSize(NAV_WIDTH, NAV_HEIGHT)
 nav:SetPoint(NAV_POINT, UIParent, NAV_POINT, NAV_X, NAV_Y)
 nav:SetMovable(true)
@@ -170,6 +182,23 @@ nav:SetScript("OnDragStop", function(self)
     ns.SavePosition(self, "navPosition")
 end)
 nav:Hide()
+-- It is up while you play, so the controller goes in only when asked
+-- (GatherLog_Use below; DPad.lua's Browse), and B gives it back.
+nav.padAsk = true
+nav.padHints = { close = "Done" }
+ns.CloseWithPadB(nav, "GatherLogRoutePanel")
+
+-- A gold edge while the controller is in the panel.
+local edges = {}
+for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT", true }, { "TOPRIGHT", "BOTTOMRIGHT", true } }) do
+    local edge = nav:CreateTexture(nil, "BORDER")
+    edge:SetPoint(side[1])
+    edge:SetPoint(side[2])
+    if side[3] then edge:SetWidth(2) else edge:SetHeight(2) end
+    edge:SetColorTexture(1, 0.82, 0.2, 1)
+    edge:Hide()
+    edges[#edges + 1] = edge
+end
 
 local background = nav:CreateTexture(nil, "BACKGROUND")
 background:SetAllPoints()
@@ -228,6 +257,22 @@ detail:SetPoint("RIGHT", nav, "RIGHT", -(BUTTON_WIDTH * 2 + 16), 0)
 detail:SetJustifyH("LEFT")
 detail:SetWordWrap(false)
 
+-- As wide as its words need, so directions aren't cut off. It only grows
+-- while a route runs, so Skip and Stop don't move about.
+local function FitPanel()
+    local need = 0
+    for _, text in ipairs({ title, detail }) do
+        local ok, width = pcall(function() return text.GetUnboundedStringWidth and text:GetUnboundedStringWidth() or text:GetStringWidth() end)
+        if ok and type(width) == "number" and ns.IsUsable(width) and width > need then need = width end
+    end
+    local width = math.min(NAV_MAX_WIDTH, math.ceil(need) + 66 + BUTTON_WIDTH * 2 + 20)
+    if width > (nav.fitWidth or NAV_WIDTH) then
+        nav.fitWidth = width
+        nav:SetWidth(width)
+    end
+end
+ns.FitRoutePanel, nav.title = FitPanel, title   -- for the tests
+
 -- Big enough to hit on a touchscreen or with a controller's cursor.
 local function PanelButton(text, tooltip, onClick)
     local button = CreateFrame("Button", nil, nav)
@@ -244,7 +289,7 @@ local function PanelButton(text, tooltip, onClick)
     button.label = label
     button:SetScript("OnClick", onClick)
     button:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if not ns.PadHints.Own(self, "ANCHOR_TOP") then return end
         GameTooltip:AddLine(tooltip, 1, 1, 1)
         GameTooltip:Show()
     end)
@@ -255,6 +300,7 @@ end
 function ShowTarget()
     local _, target, travelling = ns.GetGuideTarget()
     title:SetText(travelling and target.text or ns.NodeName(target))
+    FitPanel()
     UpdateBeacon()
     ns.RefreshPins()
 end
@@ -336,6 +382,7 @@ end
 local stopButton = PanelButton("Stop", "Stop the route", function()
     ns.StopRoute()
     ns.RefreshPins()
+    ns.Print("Route stopped.")
 end)
 stopButton:SetPoint("RIGHT", nav, "RIGHT", -6, 0)
 
@@ -343,6 +390,54 @@ local skipButton = PanelButton("Skip", "Skip to the next stop", function()
     ns.SkipNode()
 end)
 skipButton:SetPoint("RIGHT", stopButton, "LEFT", -4, 0)
+
+---------------------------------------------------------------------------
+-- One controller button for GatherLog (Key Bindings, AddOns, GatherLog:
+-- "Use GatherLog with a controller"). It does what fits now: pins the rare
+-- on the banner, goes into the route panel (and out again), or opens the
+-- window.
+---------------------------------------------------------------------------
+
+-- Under Skip and Stop: which button goes in, once one is set.
+local useHint = nav:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+useHint:SetPoint("BOTTOMRIGHT", nav, "BOTTOMRIGHT", -8, 3)
+
+-- The picture or name of the button set for it; nil when none is.
+function ns.UseKey(size)
+    local ok, key = pcall(function() return GetBindingKey and GetBindingKey("GATHERLOG_USE") end)
+    if not ok or type(key) ~= "string" or key == "" then return nil end
+    local atlas = not key:find("%-") and ns.PadHints.Atlas(key)
+    if atlas then return ("|A:%s:%d:%d:0:0|a"):format(atlas, size or 16, size or 16) end
+    return GetBindingText and GetBindingText(key, "KEY_") or key
+end
+
+function ns.RefreshUseHint()
+    local key = ns.PadHints.PadUI() and not nav.padBrowsing and ns.UseKey(14)
+    useHint:SetText(key and (key .. " Use") or "")
+end
+
+nav.padBrowse = function(on)
+    for _, edge in ipairs(edges) do edge:SetShown(on and true or false) end
+    ns.RefreshUseHint()
+end
+
+function ns.UseRoutePanel()
+    if nav.padBrowsing then ns.DPad.Browse(nav, false) return true end
+    return ns.DPad.Browse(nav, true, skipButton)
+end
+
+function GatherLog_Use()
+    if nav.padBrowsing then ns.UseRoutePanel() return end
+    if ns.PinShownRare and ns.PinShownRare() then return end
+    if InCombatLockdown and InCombatLockdown() then
+        ns.Print("Not in a fight: press it again when it's over.")
+        return
+    end
+    if ns.IsWindowShown() then ns.ToggleWindow() return end
+    if nav:IsShown() and ns.UseRoutePanel() then return end
+    ns.ToggleWindow()
+end
+BINDING_NAME_GATHERLOG_USE = "Use GatherLog with a controller"
 
 local function FormatSeconds(seconds)
     if seconds >= 60 then
@@ -428,6 +523,7 @@ driver:SetScript("OnUpdate", function(self, elapsed)
     else
         detail:SetText("In " .. ns.MapName(routeMap))
     end
+    FitPanel()
 
     -- Facing is 0 at north and grows counter-clockwise, so the angle here
     -- is how far to the left of straight ahead the node lies.
@@ -444,10 +540,14 @@ end)
 -- Shows the panel while a route runs, unless the player hid it. With
 -- `place`, also puts it back where it was saved (or its starting place).
 function ns.RefreshRoutePanel(place)
-    if place then
-        ns.RestorePosition(nav, "navPosition", NAV_POINT, NAV_X, NAV_Y)
-    end
+    if place or not ns.db.navPosition then PlacePanel() end
     nav:SetShown((route ~= nil and not ns.db.navHidden) and true or false)
+    ns.RefreshUseHint()
+    -- Once: how to reach Skip and Stop with a controller.
+    if nav:IsShown() and not ns.db.toldUse and ns.PadHints.PadUI() and not ns.UseKey() then
+        ns.db.toldUse = true
+        ns.Print("With a controller: open GatherLog and choose \"Use panel\" for Skip and Stop. Or set one button for it: Options, Key Bindings, AddOns, GatherLog, \"Use GatherLog with a controller\".")
+    end
 end
 
 -- kind: what the route follows ("ore", "herb", ...). startIndex: the stop
@@ -514,6 +614,8 @@ function ns.StopRoute()
     ClearBeacon()
     driver:Hide()
     nav:Hide()
+    nav.fitWidth = nil
+    nav:SetWidth(NAV_WIDTH)
 end
 
 function ns.SkipNode()
@@ -546,7 +648,7 @@ function ns.OnNodeMined(node)
 end
 
 ns.onLogin[#ns.onLogin + 1] = function()
-    ns.RestorePosition(nav, "navPosition", NAV_POINT, NAV_X, NAV_Y)
+    PlacePanel()
     ns.RegisterFit(nav, NAV_WIDTH, NAV_HEIGHT)
     ns.OnPositionsReset(function() ns.RefreshRoutePanel(true) end)
     ns.Try("ResumeRoute", ns.ResumeRoute)

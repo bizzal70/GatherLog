@@ -39,7 +39,9 @@ A route carries on after a `/reload`, or when you log back in on the same charac
 
 ## The route panel
 
-While a route runs, a panel shows an arrow to the next stop, how far it is, and big **Skip** and **Stop** buttons. Drag it wherever you like; it remembers. `/glog panel` hides it (the route keeps running on the maps) or shows it again, `/glog panel lock` stops it being dragged by accident, and `/glog panel reset` puts it back. The same switches are in the options.
+While a route runs, a panel shows an arrow to the next stop, how far it is, and big **Skip** and **Stop** buttons. With a controller it starts at the top of the screen, clear of your action buttons. Drag it wherever you like; it remembers. `/glog panel` hides it (the route keeps running on the maps) or shows it again, `/glog panel lock` stops it being dragged by accident, and `/glog panel reset` puts it back. The same switches are in the options.
+
+With a controller, choose **Use panel** in GatherLog's window: the D-pad moves between Skip and Stop, A presses, and B gives your controller back. You can keep running meanwhile. Or set one button for it, see [Controller and key bindings](#controller-and-key-bindings).
 
 The ranking weighs how many nodes a zone has and how often they have been there, how short a loop they make, how far away the zone is, whether it is above your level or hostile to your faction, and whether you have the skill for the nodes.
 
@@ -51,7 +53,7 @@ Each node you gather or find ("New node: Copper Vein in Elwynn Forest", "Peacebl
 
 ## Rare alert
 
-When a living rare creature turns up (its marker on the minimap, its nameplate, or you mouse over or target it), a banner at the top of the screen names it, says how far away and which way it is when the game gives its position, and what GatherLog knows from before: when it was last seen and how often it was killed. A sound plays with it. Click the banner for a map pin on the rare; with a controller, press the key you set for **Pin the last rare on the map** (the banner names it), or type `/glog pin`. Each rare is announced once every few minutes. Turn the banner or its sound off under RARE ALERT in the options, or with `/glog rares` and `/glog rares sound`.
+When a living rare creature turns up (its marker on the minimap, its nameplate, or you mouse over or target it), a banner at the top of the screen names it, says how far away and which way it is when the game gives its position, and what GatherLog knows from before: when it was last seen and how often it was killed. A sound plays with it. Click the banner for a map pin on the rare; with a controller, press the button you set for **Use GatherLog with a controller** (the banner names it), or type `/glog pin`. Each rare is announced once every few minutes. Turn the banner or its sound off under RARE ALERT in the options, or with `/glog rares` and `/glog rares sound`.
 
 ## Map notes
 
@@ -139,7 +141,11 @@ With the game's controller menus on, a line under the window says what each butt
 
 With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. On the window's Notes page, B goes back to the lists first. Y presses the main button where one shows a Y: **Import**, **Save** in the map note box, and **Add a note here** on the Notes page.
 
-Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route**, **Hide or show all pins**, **Pin the last rare on the map** and **Add a map note here**. Put them on controller buttons or keys as you like.
+**One button for all of it:** set **Use GatherLog with a controller**. It puts a map pin on the rare in the banner, goes into the route panel (press it again, or B, to leave), or opens GatherLog, whichever fits. The panel never takes your buttons unless you ask, and a fight or loot gives them back at once.
+
+A window that is still open after a fight leaves your buttons alone until you've let go of them for a moment.
+
+Key Bindings, AddOns, GatherLog also has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route**, **Hide or show all pins**, **Pin the last rare on the map** and **Add a map note here**. Put them on controller buttons or keys as you like.
 
 With a controller, tooltips keep off the window: beside it where there is room. Where there isn't, the button hints say **X Details**; X shows the tooltip under or over the row you're on, and X again puts it away.
 
