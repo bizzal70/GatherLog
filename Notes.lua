@@ -284,7 +284,9 @@ local function CreateDialog()
     -- Y saves, with a controller (the button shows a Y).
     if ns.DPad then ns.DPad.Go(saveButton) end
 
-    dialog:SetScript("OnHide", function()
+    -- HookScript, not SetScript: that would wipe the part that hands the
+    -- controller's B and cursor back when the dialog closes.
+    dialog:HookScript("OnHide", function()
         pending = nil
         if editBox.ClearFocus then editBox:ClearFocus() end
     end)

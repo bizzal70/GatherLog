@@ -1715,6 +1715,18 @@ do
     check(listed and padClose, "the box closes with Escape and with the controller's B, like GatherLog's other windows")
     padClose.__scripts.OnClick(padClose)
     check(not dialog:IsShown() and #N.db.notes == 2, "B cancels")
+    -- The controller's part runs as the box opens and closes (28 Dec 2026: a
+    -- SetScript after it had wiped the closing half, so B stayed taken).
+    do
+        local set, clear, taken = SetOverrideBinding, ClearOverrideBindings, {}
+        SetOverrideBinding = function(owner, _, key) taken[owner] = key end
+        ClearOverrideBindings = function(owner) taken[owner] = nil end
+        SlashCmdList.GATHERLOG("note"); dialog.__scripts.OnShow(dialog)
+        check(taken[dialog] == "PAD2", "B is borrowed while the note box is open")
+        dialog:Hide(); dialog.__scripts.OnHide(dialog)
+        check(taken[dialog] == nil and N.NoteDialogJob() == nil, "and handed back when it closes")
+        SetOverrideBinding, ClearOverrideBindings = set, clear
+    end
     SlashCmdList.GATHERLOG("note")
     box:SetText("   ")
     N.SaveNoteDialog()

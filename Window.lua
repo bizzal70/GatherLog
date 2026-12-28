@@ -224,6 +224,9 @@ local function BuildZoneRow(row)
 
     row.tags = Label(card, "GameFontHighlightSmall", "RIGHT")
     row.tags:SetPoint("BOTTOMRIGHT", -10, 12)
+    -- The levels matter more: a long way there is cut short before them (it is
+    -- in full at the bottom of the window and in the tooltip).
+    row.detail:SetPoint("BOTTOMRIGHT", row.tags, "BOTTOMLEFT", -10, 0)
 
     row:SetScript("OnEnter", ZoneOnEnter)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)

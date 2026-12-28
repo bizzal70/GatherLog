@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.32.2
+
+- **Fixed with a controller: B could stop working after you wrote a note.** Closing the note box, with Save or Cancel, didn't hand B and the cursor back to the game. Now it does.
+- **Fixed: text running over itself in the list of best places.** The way there and the zone's levels no longer overlap; the levels always show in full, and the whole distance is at the bottom of the window when you pick the zone.
+
 ## 0.32.1
 
 - **The glow now looks like the game's own sparkle on quest objects.** Instead of one big star, a few small warm twinkles flicker on and off and drift upwards around each herb, vein, chest, pool and your bobber, with a touch of that kind's colour. The one in reach gets more of them.
