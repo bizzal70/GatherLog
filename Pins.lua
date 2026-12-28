@@ -76,7 +76,7 @@ function ns.ShowNodeTooltip(owner, node, anchor)
         ns.ShowNoteTooltip(owner, node.note, anchor)
         return
     end
-    GameTooltip:SetOwner(owner, anchor)
+    if not ns.PadHints.Own(owner, anchor) then return end
     if node.travel then
         -- A step of the trip to the route's zone, not a mining node.
         GameTooltip:AddLine(node.text)

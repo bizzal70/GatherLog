@@ -152,7 +152,7 @@ end
 local function ZoneOnEnter(row)
     local zone = row.item
     if not zone then return end
-    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    if not ns.PadHints.Own(row, "ANCHOR_RIGHT") then return end
     GameTooltip:AddLine(zone.name)
     GameTooltip:AddLine(("%s nodes: %s mined before, %s only spotted or attempted"):format(
         Num(zone.nodeCount), Num(zone.minedCount), Num(zone.nodeCount - zone.minedCount)), 1, 1, 1)

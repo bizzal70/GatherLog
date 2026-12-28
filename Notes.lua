@@ -168,7 +168,7 @@ function ns.NoteByText(note)
 end
 
 function ns.ShowNoteTooltip(owner, note, anchor)
-    GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+    if not ns.PadHints.Own(owner, anchor or "ANCHOR_RIGHT") then return end
     GameTooltip:AddLine(note.text, 1, 0.93, 0.6, true)
     GameTooltip:AddLine(ns.NoteByText(note), 1, 1, 1)
     if note.edited then

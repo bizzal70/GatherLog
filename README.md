@@ -141,6 +141,8 @@ With a game controller, the **B** button closes the GatherLog window and its dat
 
 Key Bindings, AddOns, GatherLog has: **Open GatherLog**, **Route this zone**, **Skip this spot**, **Stop the route**, **Hide or show all pins**, **Pin the last rare on the map** and **Add a map note here**. Put them on controller buttons or keys as you like.
 
+With a controller, tooltips keep off the window: beside it where there is room. Where there isn't, the button hints say **X Details**; X shows the tooltip under or over the row you're on, and X again puts it away.
+
 ## Other languages
 
 GatherLog works on game clients in any language for mining, herb gathering and skinning: what you gather is recorded as usual.
