@@ -1129,6 +1129,35 @@ do
     check(select(3, ns.GetRoute()) ~= index, "the Skip key binding skips a stop")
     GatherLog_StopRoute()
     check(ns.GetRoute() == nil, "the Stop key binding stops the route")
+    -- "How to use": first, once, for a new player (HowTo.lua).
+    do
+    local page
+    local function Heads() local all = {} for _, s in ipairs(page.steps) do local t = s.head:GetText() if t and t ~= "" then all[#all + 1] = t end end return table.concat(all, " / ") end
+    local function Close() page:Hide(); page.__scripts.OnHide(page) end      -- the game says so when a window closes
+        check(not ns.db.howToDue, "how to use: nothing by itself for players who had GatherLog")
+        ns.db.howToDue = true
+        IN_COMBAT = true
+        ns.ToggleWindow()
+        check(ns.IsWindowShown() and ns.db.howToDue, "how to use: not in a fight")
+        ns.ToggleWindow()
+        IN_COMBAT = false
+        ns.ToggleWindow()
+        page = ns.howToPage
+        check(page and page:IsShown() and not ns.IsWindowShown() and not ns.db.howToDue, "how to use: first, before the window")
+        check(Heads() == "Play as you always do / Choose where to go / Press Start route / A place worth remembering?", "how to use: its steps: " .. Heads())
+        check(page.steps[3].text:GetText():find("Skip and Stop are on", 1, true), "how to use: with a mouse, where Skip and Stop are")
+        Close()
+        check(ns.IsWindowShown(), "how to use: Got it goes on to the window")
+        local padUI, nodes = ns.PadHints.PadUI, ns.db.nodes
+        ns.PadHints.PadUI = function() return true end
+        ns.db.nodes = {}
+        GatherLogWindow.how.__scripts.OnClick(GatherLogWindow.how)
+        check(page:IsShown() and page.steps[2].text:GetText():find("^After your first finds: pick") and page.steps[3].text:GetText():find("press Use panel", 1, true),
+            "how to use: nothing found yet, and with a controller, it says so")
+        ns.PadHints.PadUI, ns.db.nodes = padUI, nodes
+        Close()
+        ns.ToggleWindow()
+    end
     GatherLog_ToggleWindow()
     check(ns.IsWindowShown(), "the Open key binding opens the window")
     GatherLog_ToggleWindow()

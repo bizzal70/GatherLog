@@ -577,8 +577,14 @@ local function CreateWindow()
         end
         return false
     end
+    local how = CreateButton(header, "How to use", 92, false, function() ns.ShowHowTo(window) end)
+    how:SetHeight(24)
+    how:SetPoint("RIGHT", notesButton, "LEFT", -4, 0)
+    window.how = how
     contextLabel = Label(header, "GameFontHighlight", "RIGHT")
-    contextLabel:SetPoint("RIGHT", notesButton, "LEFT", -10, 0)
+    contextLabel:SetPoint("RIGHT", how, "LEFT", -10, 0)
+    contextLabel:SetPoint("LEFT", title, "RIGHT", 10, 0)     -- cut short, never over the title
+    contextLabel:SetWordWrap(false)
 
     -- A one-line count of what the account has learned so far.
     local stats = CreateFrame("Frame", nil, window)
@@ -670,7 +676,7 @@ function ns.ToggleWindow()
     end
     if window:IsShown() then
         window:Hide()
-    else
+    elseif not ns.HowToFirst(window) then
         ns.HideSettings()
         optionsButton.label:SetText("Options")
         SetNotesOpen(false)
@@ -678,6 +684,32 @@ function ns.ToggleWindow()
         window:Show()
     end
 end
+
+-- The steps "How to use" shows (HowTo.lua).
+local function Icon(name) return "Interface\\Icons\\" .. name end
+ns.HOWTO = {
+    title = "How to use GatherLog",
+    back = "To see this again: How to use, at the top of GatherLog's window.",
+    toggle = "ToggleWindow",
+    shown = function() return ns.IsWindowShown() end,
+    steps = function()
+        local found = false
+        for _, nodes in pairs(ns.db.nodes) do if next(nodes) then found = true break end end
+        local pad = ns.PadHints.PadUI()
+        return {
+            { icon = Icon("Trade_Mining"), head = "Play as you always do",
+                text = "GatherLog remembers every ore vein, herb, fishing pool, chest and rare you gather or point at. Nothing to press." },
+            { icon = Icon("INV_Misc_Spyglass_02"), head = "Choose where to go",
+                text = (found and "" or "After your first finds: ") .. (found and "Pick" or "pick")
+                    .. " a tab in GatherLog's window, such as Ore, then a zone. The best zones for you are at the top." },
+            { icon = Icon("INV_Misc_Map_01"), head = "Press Start route",
+                text = "An arrow leads you from spot to spot, and they're numbered on the map. "
+                    .. (pad and "To skip one or stop, press Use panel in GatherLog's window." or "Skip and Stop are on the arrow's panel.") },
+            { icon = Icon("INV_Misc_Note_01"), head = "A place worth remembering?",
+                text = "Press Notes, then Add a note here. It's on your map, for all your characters." },
+        }
+    end,
+}
 
 -- Opens the window on its map notes page (/glog notes).
 function ns.OpenNotes()

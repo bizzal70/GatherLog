@@ -925,6 +925,8 @@ SlashCmdList.GATHERLOG = function(msg)
     command = command:lower()
     if command == "" then
         ns.ToggleWindow()
+    elseif command == "how" or command == "howto" then
+        ns.ShowHowTo(ns.IsWindowShown() and GatherLogWindow or nil)
     elseif command == "route" then
         ns.StartZoneRoute(rest)
     elseif command == "skip" then
@@ -1112,6 +1114,7 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         -- Map notes (Notes.lua): new in 0.31.0, a plain list, so no layout change.
         GatherLogDB.notes = GatherLogDB.notes or {}
         ns.db = GatherLogDB
+        if ns.newInstall then ns.db.howToDue = true end    -- "How to use", once (HowTo.lua)
         ns.MigrateData(ns.db)
         -- Once: names saved as herbs or ore by mistake before 0.35.0.
         if not ns.db.tidied then

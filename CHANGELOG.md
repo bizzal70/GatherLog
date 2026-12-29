@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.37.0
+
+- **New: How to use.** One short page with pictures: what GatherLog remembers, how to choose where to go, how to start a route, and map notes. New players see it once, the first time they open the window. Everyone can open it with **How to use** at the top of the window, or `/glog how`.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.36.2
 
 - **Your controller's own button names everywhere.** The map note box still said A, Y and B. A PlayStation controller now shows Cross, Circle, Square and Triangle there, and a Nintendo one its own letters.

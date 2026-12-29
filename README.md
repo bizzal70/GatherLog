@@ -21,6 +21,8 @@ Every character on your account adds to the same history, including characters t
 
 Click the pickaxe button on the minimap, or type `/glog` (or `/gatherlog`).
 
+New here? **How to use**, at the top of the window (or `/glog how`), is one short page with the few things to know. It shows by itself the first time a new player opens the window.
+
 1. Pick a tab (Ore, Herbs, Fish, Skins, Chests, Rares) and, if you like, one or more types in the list. The window opens on your own profession's tab.
 2. The right side ranks the zones you have records in. Hover a zone to see how its score was reached.
 3. Press **Start route**. An arrow shows the way to the next stop, the game's own map marker is placed on it, and the route is drawn on the world map with numbered stops.
