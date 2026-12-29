@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.36.1
+
+- **Nothing is kept of deleted characters.** The flight paths saved for a character you deleted are erased by themselves. The places you found stay: they belong to all your characters.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.36.0
 
 - **Use the route panel with a controller.** Choose **Use panel** in GatherLog's window while a route runs. The D-pad moves between Skip and Stop, A presses, and B gives your controller back; the panel stays. You can keep running meanwhile. A gold edge shows when the controller is in the panel. It never takes your buttons unless you ask, and a fight or loot gives them back at once.

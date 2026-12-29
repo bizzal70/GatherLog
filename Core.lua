@@ -1130,6 +1130,10 @@ frame:SetScript("OnEvent", function(self, event, arg1)
         for _, init in ipairs(ns.onLogin) do
             init()
         end
+        -- Flight paths are kept for each character: a deleted one's go.
+        C_Timer.After(10, function()
+            ns.AskAccount(function() ns.Try("KeepRoster", ns.KeepRoster, ns.db, "chars") end)
+        end)
         if (ns.tidiedSpots or 0) > 0 then
             ns.Print(("Removed %d spot%s saved as herbs or ore by mistake (a campfire, a creature). Your real ones are untouched."):format(
                 ns.tidiedSpots, ns.tidiedSpots == 1 and "" or "s"))
