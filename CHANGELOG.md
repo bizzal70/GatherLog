@@ -1,5 +1,11 @@
 # GatherLog
 
+## 0.37.1
+
+- **With a controller, Export and Import say what needs a keyboard, and why.** The on-screen keyboard no longer opens over Export by itself.
+- The page with errors for a bug report says the same, and that a screenshot of it helps just as much.
+- "How to use" has a solid background, so nothing shows through.
+
 ## 0.37.0
 
 - **New: How to use.** One short page with pictures: what GatherLog remembers, how to choose where to go, how to start a route, and map notes. New players see it once, the first time they open the window. Everyone can open it with **How to use** at the top of the window, or `/glog how`.

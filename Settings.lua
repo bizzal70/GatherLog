@@ -126,10 +126,14 @@ local function ShowExport()
     if not dialog then CreateDialog() end
     local text, count = ns.ExportData()
     dialog.title:SetText("Export")
-    dialogNote:SetText(("%d records. Press Ctrl+C to copy them, then paste them wherever you want to keep or send them."):format(count))
+    local pad = ns.PadHints.PadUI()
+    dialogNote:SetText(("%d records. "):format(count)
+        .. (pad and "Copying them takes a keyboard, which a controller doesn't have: press Select all, then Ctrl+C on the keyboard."
+        or "Press Ctrl+C to copy them, then paste them wherever you want to keep or send them."))
     importButton:Hide()
     editBox:SetText(text)
     dialog:Show()
+    if pad then return end      -- choosing the text brings up the on-screen keyboard
     editBox:SetFocus()
     editBox:HighlightText()
 end
@@ -137,7 +141,8 @@ end
 local function ShowImport()
     if not dialog then CreateDialog() end
     dialog.title:SetText("Import")
-    dialogNote:SetText("Paste exported GatherLog data here (Ctrl+V), then press Import. Nothing you already have is lost.")
+    dialogNote:SetText((ns.PadHints.PadUI() and "Pasting takes a keyboard, which a controller doesn't have: paste exported GatherLog data here with Ctrl+V, then press Import."
+        or "Paste exported GatherLog data here (Ctrl+V), then press Import.") .. " Nothing you already have is lost.")
     importButton:Show()
     editBox:SetText("")
     dialog:Show()

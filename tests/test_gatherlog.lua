@@ -2269,3 +2269,19 @@ do
     C_NamePlate, ns.HasProfession, UnitIsUnit = realPlates, realHas, realIsUnit
     C_CVar.GetCVar, C_CVar.SetCVar = realGet, nil
 end
+
+-- What a controller can't do is said, with what to do instead.
+do
+    local was = ns.PadHints.PadUI
+    local function Pad(on) ns.PadHints.PadUI = function() return on end end
+    Pad(true); ns.ShowErrorCopy()
+    local copy, focus = _G.GatherLogErrorCopy, 0
+    copy.box.SetFocus = function() focus = focus + 1 end
+    ns.ShowErrorCopy()
+    check(copy.how:GetText():find("takes a keyboard", 1, true) and copy.how:GetText():find("screenshot", 1, true) and focus == 0,
+        "controller: the bug report page says copying takes a keyboard, and doesn't open one over itself")
+    Pad(false); ns.ShowErrorCopy()
+    check(copy.how:GetText():find("Press Ctrl+C", 1, true) and focus == 1, "mouse: the bug report page as before")
+    copy:Hide()
+    ns.PadHints.PadUI = was
+end
