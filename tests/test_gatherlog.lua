@@ -1836,7 +1836,7 @@ end
 do
     local saved = ns.db
     local realUnitName = UnitName
-    local who = "Bizzal"
+    local who = "Dorian"
     UnitName = function(unit) if unit == "player" then return who end return realUnitName(unit) end
     local realGuid = PLAYER_GUID
 
@@ -1858,7 +1858,7 @@ do
     SlashCmdList.GATHERLOG("note Rare spawns here")
     local rare = N.db.notes[1]
     check(rare and rare.text == "Rare spawns here" and rare.map == 1 and rare.x == 0.4 and rare.y == 0.4
-        and rare.by == "Bizzal" and type(rare.at) == "number", "/glog note <text> adds a note where you stand, with who made it and when")
+        and rare.by == "Dorian" and type(rare.at) == "number", "/glog note <text> adds a note where you stand, with who made it and when")
     check(printedSince(before, 'Map note added in Zone1: "Rare spawns here"'), "and says so in chat")
 
     -- No text: the box, with "Note" filled in.
@@ -1938,14 +1938,14 @@ do
     GatherLogDB = saved
     Fire("ADDON_LOADED", "GatherLog"); Fire("PLAYER_LOGIN")
     A.db.showMapNotes, A.db.showMinimapNotes = true, true
-    check(#A.db.notes == 2 and A.db.notes[1].text == "Rare spawns here" and A.db.notes[1].by == "Bizzal",
+    check(#A.db.notes == 2 and A.db.notes[1].text == "Rare spawns here" and A.db.notes[1].by == "Dorian",
         "another character sees every note (saved for the whole account)")
     local lines = {}
     GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
     A.ShowNoteTooltip(UIParent, A.db.notes[1])
     GameTooltip.AddLine = nil
     local tip = table.concat(lines, " | ")
-    check(tip:find("Rare spawns here", 1, true) and tip:find("Map note by Bizzal, " .. date("%Y-%m-%d"), 1, true),
+    check(tip:find("Rare spawns here", 1, true) and tip:find("Map note by Dorian, " .. date("%Y-%m-%d"), 1, true),
         "its tooltip has the text, who made it and when: " .. tip)
     SlashCmdList.GATHERLOG("note Buy ammo")
     check(#A.db.notes == 3 and A.db.notes[3].by == "Altchar", "a note added on this character is marked as theirs")
@@ -2043,7 +2043,7 @@ do
         "Change opens the box with the note's text")
     box:SetText("Rare: Foulmane, every 30 min")
     box.__scripts.OnEnterPressed(box)
-    check(rare.text == "Rare: Foulmane, every 30 min" and rare.edited and rare.by == "Bizzal" and rare.x == 0.4 and #A.db.notes == 5,
+    check(rare.text == "Rare: Foulmane, every 30 min" and rare.edited and rare.by == "Dorian" and rare.x == 0.4 and #A.db.notes == 5,
         "saving changes only the text")
 
     -- Delete: press twice; Undo brings it back.
