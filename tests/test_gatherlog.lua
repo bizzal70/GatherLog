@@ -245,7 +245,7 @@ local function near(a, b) return math.abs(a - b) < 0.01 end
 ns.RefreshMinimapPins()
 local shown = minimapPins()
 check(#shown == 1 and ns.NodeName(shown[1].node) == "Near Vein", "minimap shows the node in range and hides the one out of range")
-check(near(shown[1].__point[4], 35) and near(shown[1].__point[5], 0), "node to the east sits right of centre")
+check(near(shown[1].__point[4], 35) and near(shown[1].__point[5], 0), "node to the east sits right of center")
 ns.MinimapPinsUnchanged()
 check(ns.MinimapPinsUnchanged(), "standing still, the ten-a-second minimap redraw is skipped")
 P.x = 0.51
@@ -392,7 +392,7 @@ for _, z in ipairs(ns.RankZones({}, "ore")) do if z.mapID == 6 then oreHere = z 
 check(oreHere and oreHere.nodeCount == 1, "ore ranking ignores the herbs in the same zone")
 local hr, hg, hb = ns.NodeColor(herbs[1], false)
 local or_, og, ob = ns.NodeColor(herbs[2], false)
-check(hr ~= or_ or hg ~= og or hb ~= ob, "herb and ore pins use different colours")
+check(hr ~= or_ or hg ~= og or hb ~= ob, "herb and ore pins use different colors")
 -- fishing pools ----------------------------------------------------------
 local function fish(guid)
     Fire("UNIT_SPELLCAST_SENT", "player", nil, guid, 9999)
@@ -571,7 +571,7 @@ Fire("PLAYER_TARGET_CHANGED")
 UNITS.target = { name = "Some Player", class = "rare", level = 60, player = true }
 Fire("PLAYER_TARGET_CHANGED")
 check(ns.db.nodes[12] == nil, "ordinary creatures and players are not recorded as rares")
-UNITS.mouseover = { name = "Old Greyfang", class = "rareelite", level = 24 }
+UNITS.mouseover = { name = "Old Grayfang", class = "rareelite", level = 24 }
 Fire("UPDATE_MOUSEOVER_UNIT")
 local rares = ns.db.nodes[12]
 check(rares and #rares == 1 and rares[1].kind == "rare" and rares[1].seen == 1 and rares[1].approx and rares[1].level == 24 and rares[1].elite, "mousing over a rare records a sighting with its level")
@@ -579,7 +579,7 @@ UNITS.nameplate3 = UNITS.mouseover
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
 check(#rares == 1 and rares[1].seen == 1, "seeing the same rare again straight away is not counted twice")
 P.x = 0.52
-UNITS.target = { name = "Old Greyfang", class = "rareelite", level = 24, dead = true }
+UNITS.target = { name = "Old Grayfang", class = "rareelite", level = 24, dead = true }
 Fire("LOOT_READY")
 check(#rares == 1 and rares[1].count == 1 and not rares[1].approx and rares[1].x == 0.52, "looting the dead rare counts as a kill and fixes its position")
 Fire("LOOT_OPENED")
@@ -1722,13 +1722,13 @@ do
     GatherLogDB = saved
     Fire("ADDON_LOADED", "GatherLog"); Fire("PLAYER_LOGIN")
 
-    check(de.ClassifyNodeName("Silberblatt") == "herb" and de.ClassifyNodeName("Verkümmertes Silberblatt") == "herb", "a German herb name the client knows is recognised at login")
+    check(de.ClassifyNodeName("Silberblatt") == "herb" and de.ClassifyNodeName("Verkümmertes Silberblatt") == "herb", "a German herb name the client knows is recognized at login")
     check(de.ClassifyNodeName("Églantine") == "herb", "and one starting with an accented letter")
     check(de.ClassifyNodeName("Peacebloom") == "herb" and de.ClassifyNodeName("Wilted Peacebloom") == "herb", "the English herb names still work")
     check(requested[2447] and de.ClassifyNodeName("Friedensblume") == nil, "a herb name not cached yet is asked for")
     cache[2447] = "Friedensblume"
     Fire("GET_ITEM_INFO_RECEIVED", 2447, true)
-    check(de.ClassifyNodeName("Welke Friedensblume") == "herb", "and recognised once it arrives")
+    check(de.ClassifyNodeName("Welke Friedensblume") == "herb", "and recognized once it arrives")
     check(de.ClassifyNodeName("Friedensblumentee") == nil, "German names are matched as whole words too")
 
     P.map, P.x, P.y = 40, 0.5, 0.5
@@ -1907,7 +1907,7 @@ do
 
     check(N.CleanNoteText("  ") == "Note" and N.CleanNoteText(" a|cffff0000b\nc ") == "a/cffff0000b c"
         and #N.CleanNoteText(string.rep("x", 300)) == N.NOTE_MAX_LETTERS,
-        "note text: trimmed, on one line, no colour codes, at most 100 letters")
+        "note text: trimmed, on one line, no color codes, at most 100 letters")
 
     -- The key binding.
     check(BINDING_NAME_GATHERLOG_ADDNOTE == "Add a map note here", "the key binding is named in Key Bindings")

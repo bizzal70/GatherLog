@@ -266,7 +266,7 @@ local function OnTooltip(tooltip)
         local first = TooltipLine(GameTooltipTextLeft1)
         if first then
             ns.Print(("tooltip: \"%s\" / \"%s\" is %s"):format(first,
-                TooltipLine(GameTooltipTextLeft2) or "", kind or "not a node I recognise"))
+                TooltipLine(GameTooltipTextLeft2) or "", kind or "not a node I recognize"))
         end
     end
     if not name then return end
@@ -293,7 +293,7 @@ local function OnSoftInteract()
     if not name or castGatherer[name] then return end
     local kind = ns.ClassifyNodeName(name)
     if ns.db.debug then
-        ns.Print(("interact highlight: \"%s\" is %s"):format(name, kind or "not a node I recognise"))
+        ns.Print(("interact highlight: \"%s\" is %s"):format(name, kind or "not a node I recognize"))
     end
     if kind then Sight(name, kind) end
 end
@@ -380,7 +380,7 @@ function handlers.UI_ERROR_MESSAGE(_, message)
     local kind = ProfessionMentioned(message)
     if not kind then return end
     local name = RefusedNode(kind)
-    if ns.db.debug and not name then ns.Print("that was no node I recognise, so nothing was saved") end
+    if ns.db.debug and not name then ns.Print("that was no node I recognize, so nothing was saved") end
     if name then
         ns.RecordNode(name, "failed", true, kind, nil, message)
         ns.NoteRefused(name, kind, message)

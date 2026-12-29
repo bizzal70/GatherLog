@@ -314,7 +314,7 @@ function ns.OpenNoteDialog(job)
     end
     dialog.where:SetText(place)
     dialog.hint:SetText(UsingController()
-        and "A on the box to type. Y saves, B cancels. Every character on this account sees it."
+        and ns.PadHints.Fill("{A} on the box to type. {Y} saves, {B} cancels. Every character on this account sees it.", 18)
         or "Enter saves, Escape cancels. Every character on this account sees it.")
     -- Shown first: hiding it (from a box already open) clears the job.
     dialog:Hide()

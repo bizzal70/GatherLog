@@ -57,7 +57,7 @@ When a living rare creature turns up (its marker on the minimap, its nameplate, 
 
 ## Map notes
 
-Your own labelled spots on the world map and the minimap: "Rare spawns here", "Hidden cave entrance", "Buy ammo". Every character on your account sees every note, and its tooltip says which character made it and when.
+Your own labeled spots on the world map and the minimap: "Rare spawns here", "Hidden cave entrance", "Buy ammo". Every character on your account sees every note, and its tooltip says which character made it and when.
 
 - **Add one where you stand:** `/glog note Rare spawns here`, or the **Add a map note here** key (Key Bindings, AddOns, GatherLog), or **Add a note here** on the window's **Notes** page. Without text, a small box opens with "Note" filled in: type over it and press Enter to save, Escape to cancel. With a controller, press A on the box to type, Y to save and B to cancel.
 - **Add one anywhere on the world map:** hold Alt and click the spot (on a zone's map, not a continent's).
@@ -124,9 +124,9 @@ If one of these does not work for you, `/glog debug` prints the facts needed for
 
 ## Known limits
 
-- **Some things are English only.** Fishing pools, chests and ore blips on the minimap are recognised by English words in their names; see [Other languages](#other-languages).
+- **Some things are English only.** Fishing pools, chests and ore blips on the minimap are recognized by English words in their names; see [Other languages](#other-languages).
 - **Routes are straight lines.** The addon knows where things are, not what is in the way.
-- **Minimap blips are not read automatically.** The game does not tell addons where its tracking blips are, so you have to point at one for it to be recorded. Herbs are recognised by name (the classic herbs are built in; a herb new to Forever is learned the first time you pick it).
+- **Minimap blips are not read automatically.** The game does not tell addons where its tracking blips are, so you have to point at one for it to be recorded. Herbs are recognized by name (the classic herbs are built in; a herb new to Forever is learned the first time you pick it).
 - **Combat.** The game restricts what addons may read during combat; a record that cannot be made is skipped.
 - **Square minimaps** are not supported; pins assume a round one.
 - **Map notes** are not part of Export and Import yet, and there is no way to drop one on the world map with a controller (only Alt-click with a mouse); add it where you stand instead.
@@ -137,7 +137,7 @@ Everything is saved on your own computer, in the game's saved-settings folder, a
 
 ## Controller and key bindings
 
-With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo).
+With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo). This page uses the Xbox names: on a PlayStation controller A is Cross, B is Circle, X is Square and Y is Triangle, and on a Nintendo one A and B, and X and Y, are the other way around.
 
 With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. On the window's Notes page, B goes back to the lists first. Y presses the main button where one shows a Y: **Import**, **Save** in the map note box, and **Add a note here** on the Notes page.
 
@@ -153,7 +153,7 @@ With a controller, tooltips keep off the window: beside it where there is room. 
 
 GatherLog works on game clients in any language for mining, herb gathering and skinning: what you gather is recorded as usual.
 
-Fishing pools, treasure chests opened by hand, and ore dots on the minimap are recognised in English only. Herb dots on the minimap should be recognised in your language too (not yet checked in game), and any herb is learned once you pick it. For anything that is missed, `/glog add fish`, `/glog add chest` and the like record it by hand where you stand.
+Fishing pools, treasure chests opened by hand, and ore dots on the minimap are recognized in English only. Herb dots on the minimap should be recognized in your language too (not yet checked in game), and any herb is learned once you pick it. For anything that is missed, `/glog add fish`, `/glog add chest` and the like record it by hand where you stand.
 
 ## Found a bug?
 
@@ -205,6 +205,6 @@ CurseForge is set up (project 1790426); Wago is not.
 
 Before each release: raise `## Version:` in `GatherLog.toc` and add the version to `CHANGELOG.md`.
 
-## Licence
+## License
 
 MIT. See `LICENSE`.

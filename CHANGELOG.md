@@ -1,5 +1,10 @@
 # GatherLog
 
+## 0.36.2
+
+- **Your controller's own button names everywhere.** The map note box still said A, Y and B. A PlayStation controller now shows Cross, Circle, Square and Triangle there, and a Nintendo one its own letters.
+- Also with the game's controller menus turned off: the names then follow the controller you hold.
+
 ## 0.36.1
 
 - **Nothing is kept of deleted characters.** The flight paths saved for a character you deleted are erased by themselves. The places you found stay: they belong to all your characters.
@@ -38,11 +43,11 @@
 
 ## 0.32.1
 
-- **The glow now looks like the game's own sparkle on quest objects.** Instead of one big star, a few small warm twinkles flicker on and off and drift upwards around each herb, vein, chest, pool and your bobber, with a touch of that kind's colour. The one in reach gets more of them.
+- **The glow now looks like the game's own sparkle on quest objects.** Instead of one big star, a few small warm twinkles flicker on and off and drift upwards around each herb, vein, chest, pool and your bobber, with a touch of that kind's color. The one in reach gets more of them.
 
 ## 0.32.0
 
-- **Herbs, ore, fishing pools, chests and your fishing bobber now glow in the world.** A soft star sits on each one this character can gather, coloured by kind, and the one in reach (the one your interact button would use) glows bigger. Herbs show from about 15 yards.
+- **Herbs, ore, fishing pools, chests and your fishing bobber now glow in the world.** A soft star sits on each one this character can gather, colored by kind, and the one in reach (the one your interact button would use) glows bigger. Herbs show from about 15 yards.
 - It uses the game's own interact markers, so GatherLog turns those on. Your earlier settings are kept and come back when you turn the glow off (Options, or /glog glow). It can't change them in a fight, so then it waits for the fight to end.
 - The game gives addons no signal when a fish bites, so the bobber glows the whole time it floats. Watch for the splash.
 - Optional sound when a node comes into reach: /glog glow sound, or the box in Options.
@@ -75,7 +80,7 @@
 
 ## 0.31.0
 
-- **Map notes:** your own labelled spots on the world map and the minimap ("Rare spawns here", "Hidden cave entrance", "Buy ammo"). Every character on your account sees them; the tooltip says which character made a note and when.
+- **Map notes:** your own labeled spots on the world map and the minimap ("Rare spawns here", "Hidden cave entrance", "Buy ammo"). Every character on your account sees them; the tooltip says which character made a note and when.
   - **Add one where you stand:** `/glog note Buy ammo`, the new **Add a map note here** key (Key Bindings, AddOns, GatherLog), or **Add a note here** on the window's new **Notes** page. Without text, a small box opens with "Note" filled in: Enter saves, Escape cancels. With a controller: A on the box to type, Y saves, B cancels.
   - **Add one anywhere on the world map:** hold Alt and click the spot.
   - **The Notes page** (the **Notes** button in the window, or `/glog notes`) lists them by zone, the zone you're in first and the nearest first. **Guide me** points the route panel's arrow at a note (across zones too) and stops when you get there; **Change** edits its text; **Delete** asks once more first, and **Undo delete** (or `/glog notes undo`) brings it back. The D-pad moves up and down the list; B goes back to the lists.
@@ -131,7 +136,7 @@
 
 ## 0.28.1
 
-- **The controller's Y:** a greyed-out button no longer takes the Y (pressing it did nothing, and the game took the press for its own), and the game's yellow pointer is put away if it stays on screen after a window closes (it held the stick and D-pad until the screen was tapped).
+- **The controller's Y:** a grayed-out button no longer takes the Y (pressing it did nothing, and the game took the press for its own), and the game's yellow pointer is put away if it stays on screen after a window closes (it held the stick and D-pad until the screen was tapped).
 
 ## 0.28.0
 
@@ -148,7 +153,7 @@
 
 ## 0.26.1
 
-- **Better on game clients in other languages.** Herb tooltips and "skill too low" messages that name Herbalism or Mining in your language (such as "Kräuterkunde" on a German client) are now recognised, and herbs on the minimap are also recognised by their names in your language. The English names still work as before. See "Other languages" in the README for what stays English-only.
+- **Better on game clients in other languages.** Herb tooltips and "skill too low" messages that name Herbalism or Mining in your language (such as "Kräuterkunde" on a German client) are now recognized, and herbs on the minimap are also recognized by their names in your language. The English names still work as before. See "Other languages" in the README for what stays English-only.
 
 ## 0.26.0
 
@@ -210,7 +215,7 @@
 
 ## 0.19.0
 
-- Hide all pins in one click, to declutter the maps: the new **Hide pins** button in the window's header, right-click on the minimap button, `/gt hide`, or a key binding (Key Bindings, AddOns, GatherTrail). Every node pin and travel marker goes from both the world map and the minimap; the same click brings them back exactly as they were. Stops on a route you are following stay visible. The minimap button's icon turns grey while pins are hidden.
+- Hide all pins in one click, to declutter the maps: the new **Hide pins** button in the window's header, right-click on the minimap button, `/gt hide`, or a key binding (Key Bindings, AddOns, GatherTrail). Every node pin and travel marker goes from both the world map and the minimap; the same click brings them back exactly as they were. Stops on a route you are following stay visible. The minimap button's icon turns gray while pins are hidden.
 - Stopping the route from the minimap button is now **Shift + right-click**.
 
 ## 0.18.2
@@ -223,7 +228,7 @@
 
 - Riding or running past nodes records every one you point at. A second node with the same name was ignored for 5 seconds, so on a mount most of a row of veins was missed. Sightings are now judged by place, as on the minimap.
 - Walking up to a node records it even without the cursor on it, when the game highlights it for the interact key (soft targeting). Using a node with the interact key on a character without the profession counts as a failed attempt, as clicking it does.
-- Forever's low-level herbs ("Wilted Peacebloom", "Stunted Silverleaf") are recognised from the start, on the minimap and in the world, by the classic herb name inside theirs.
+- Forever's low-level herbs ("Wilted Peacebloom", "Stunted Silverleaf") are recognized from the start, on the minimap and in the world, by the classic herb name inside theirs.
 - As always, what any character finds is shared with every character on the account.
 
 ## 0.17.3
