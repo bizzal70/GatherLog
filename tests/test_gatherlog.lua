@@ -1144,7 +1144,7 @@ do
         ns.ToggleWindow()
         page = ns.howToPage
         check(page and page:IsShown() and not ns.IsWindowShown() and not ns.db.howToDue, "how to use: first, before the window")
-        check(Heads() == "Play as you always do / Choose where to go / Press Start route / A place worth remembering?", "how to use: its steps: " .. Heads())
+        check(Heads() == "Play as you always do / Choose where to go / Press Start / A place worth remembering?", "how to use: its steps: " .. Heads())
         check(page.steps[3].text:GetText():find("Skip and Stop are on", 1, true), "how to use: with a mouse, where Skip and Stop are")
         Close()
         check(ns.IsWindowShown(), "how to use: Got it goes on to the window")
@@ -1157,6 +1157,106 @@ do
         ns.PadHints.PadUI, ns.db.nodes = padUI, nodes
         Close()
         ns.ToggleWindow()
+    end
+    -- "Where should I go?", the first page (Where.lua).
+    do
+        local keep = { ns.db.nodes, ns.HasProfession, ns.CanGather, ns.db.zones }
+        if ns.IsWindowShown() then ns.ToggleWindow() end
+        ns.StopRoute()
+        local function Node(name, kind, x, y, count) return { x = x, y = y, names = { [name] = 1 }, kind = kind, count = count or 3, first = 1, last = 1, lastSeen = 1, seen = 1 } end
+        local skills = { ore = true, herb = true, fish = true }
+        ns.HasProfession = function(kind) return not ns.KINDS[kind].skill or skills[kind] == true end
+        ns.CanGather = function(name) return name == "Mithril Deposit" and "no" or "yes" end
+        P.map, P.x, P.y = 1, 0.5, 0.5
+        ns.db.nodes = { [1] = { Node("Copper Vein", "ore", 0.5, 0.52), Node("Copper Vein", "ore", 0.52, 0.5), Node("Tin Vein", "ore", 0.53, 0.52),
+                Node("Mithril Deposit", "ore", 0.1, 0.1), Node("Battered Chest", "chest", 0.5, 0.51, 9), Node("Light Leather", "skin", 0.5, 0.5, 9) },
+            [2] = { Node("Peacebloom", "herb", 0.5, 0.5), Node("Mithril Deposit", "ore", 0.5, 0.5) } }
+        local function Look() for _ = 1, 10 do ns.WhereStep() end end
+        ns.ToggleWindow()
+        local page, big, rows, more = ns.WherePage()
+        check(ns.IsWhereShown() and not ns.IsListShown(), "where: the window opens on it")
+        check(big.title:GetText() == "Looking...", "where: says it is looking, one kind a frame")
+        Look()
+        check(more.head:GetText() == "Where should I go?" and big.title:GetText() == "Mine ore in " .. ns.MapName(1), "where: one suggestion: " .. tostring(big.title:GetText()))
+        check(big.spots:GetText() == "3 spots: Copper Vein and Tin Vein", "where: only what the character can gather: " .. big.spots:GetText())
+        check(big.trip:GetText() == "You're already there.", "where: and how far")
+        check(rows[1].place and rows[1].place.kind == "herb" and rows[1].title:GetText() == "Pick herbs in " .. ns.MapName(2), "where: then the other profession")
+        check(rows[1].detail:GetText():find("angerous", 1, true) and rows[1].detail:GetText():find("other faction", 1, true), "where: with a warning in words: " .. rows[1].detail:GetText())
+        check(rows[2].place and rows[2].place.kind == "chest" and not rows[3]:IsShown(), "where: chests after them, skins not without Skinning")
+        check(more.missing:GetText():find("fishing pools", 1, true), "where: names what has no places yet")
+        check(ns.whereBottom <= 438, "where: fits the window: " .. ns.whereBottom)
+        check(big.start.yRank == 3 and big.start.label:GetText() == "Start", "where: Y presses Start")
+        check(ns.DefaultKind() == "ore", "where: a typed route follows the profession, not a hidden tab")
+        big.start.__scripts.OnClick(big.start)
+        local map, route, _, kind = ns.GetRoute()
+        check(map == 1 and kind == "ore" and #route == 3 and not ns.IsWindowShown(), "where: Start starts it and closes the window, " .. #route)
+        ns.ToggleWindow(); Look()
+        check(more.head:GetText():find("On your way: stop %d of 3") and more.stop:IsShown() and big.start.label:GetText() == "Start again", "where: on a route it says how far along")
+        rows[1].start.__scripts.OnClick(rows[1].start)
+        check(select(4, ns.GetRoute()) == "herb", "where: another place starts at once")
+        ns.ToggleWindow(); Look()
+        check(big.start.label:GetText() == "Go here instead", "where: another place would replace it")
+        more.stop.__scripts.OnClick(more.stop); Look()
+        check(ns.GetRoute() == nil and more.head:GetText() == "Where should I go?" and not more.stop:IsShown(), "where: Stop route")
+        check(GatherLogWindow.padFirst() == big.start, "where: the controller's cursor starts on Start")
+        check(ns.PlaceTrip({ name = "Westfall", via = "cross into Elwynn Forest, cross into Westfall" }) == "Walk through Elwynn Forest.", "where: the way there in plain words")
+        check(ns.PlaceTrip({ name = "Westfall", via = "cross into Westfall" }) == "It's the next zone over.", "where: the zone next door")
+        check(ns.PlaceTrip({ name = "Westfall", via = "fly to Sentinel Hill" }) == "Fly to Sentinel Hill.", "where: a flight is said as it is")
+        do
+            local fish = { kind = "fish", nodeCount = 2, score = 9 }
+            local chests = { kind = "chest", nodeCount = 9, score = 1 }
+            local ores = { kind = "ore", nodeCount = 20, score = 0.5 }
+            local list = ns.SortPlaces({ fish, chests, ores })
+            check(list[1] == ores and list[2] == chests and list[3] == fish, "where: two fishing pools don't beat nine chests, a real ore zone does")
+        end
+        -- Large text: nothing below the page's end.
+        do
+            local all = { big.title, big.spots, big.trip, more.missing }
+            for _, row in ipairs(rows) do all[#all + 1] = row.title; all[#all + 1] = row.detail end
+            for _, label in ipairs(all) do label.GetStringHeight = function() return 34 end end
+            ns.RefreshWhere(); Look()
+            check(ns.whereBottom <= 438 and rows[1]:IsShown(), "where: large text stays on the page: " .. ns.whereBottom)
+            for _, label in ipairs(all) do label.GetStringHeight = nil end
+            ns.RefreshWhere(); Look()
+        end
+        -- All places and back.
+        more.all.__scripts.OnClick(more.all)
+        check(GatherLogWindow.padFirst() ~= big.start and GatherLogWindow.padFirst() ~= nil, "where: on the lists, the cursor starts on a place")
+        check(ns.IsListShown() and not ns.IsWhereShown() and GatherLogWindow.padHints().close == "Back", "where: All places shows the lists")
+        check(GatherLogWindow.padBack() == true and ns.IsWhereShown(), "where: B goes back to it")
+        check(GatherLogWindow.padBack() == false and GatherLogWindow.padHints().close == nil, "where: then B closes the window")
+        ns.OpenNotes()
+        check(ns.IsNotesPageShown() and not ns.IsWhereShown(), "where: gone while the notes are up")
+        check(GatherLogWindow.padBack() == true and ns.IsWhereShown(), "where: back after them")
+        ns.ShowOptionsPage()
+        check(not ns.IsWhereShown(), "where: gone while the options are up")
+        ns.ToggleWindow()
+        -- Every opening puts the cursor on Start, not only the first one.
+        do
+            local start, asked = ns.DPad.Start, {}
+            ns.DPad.Start = function(w) asked[#asked + 1] = w.padFirst() or "nothing" end
+            for turn = 2, 4 do
+                asked = {}
+                ns.ToggleWindow(); Look()
+                check(#asked == 1 and asked[1] == big.start, "where: opening number " .. turn .. " puts the cursor on Start, " .. #asked)
+                ns.RefreshWhere(); Look()
+                check(#asked == 1, "where: gathering with the window open leaves the cursor alone")
+                ns.ToggleWindow()
+            end
+            ns.DPad.Start = start
+        end
+        -- Nothing found yet.
+        ns.db.nodes = {}
+        ns.ToggleWindow(); Look()
+        check(big.title:GetText() == "No places yet" and not big.start:IsShown() and not rows[1]:IsShown() and big.spots:GetText():find("Just play", 1, true), "where: a new player reads what to do")
+        ns.ToggleWindow()
+        -- Only what is beyond this character's skill: not suggested.
+        ns.db.nodes = { [1] = { Node("Mithril Deposit", "ore", 0.5, 0.5) } }
+        ns.ToggleWindow(); Look()
+        check(big.title:GetText() == "No places yet", "where: nothing it can't gather")
+        ns.ToggleWindow()
+        ns.db.nodes, ns.HasProfession, ns.CanGather, ns.db.zones = unpack(keep, 1, 4)
+        ns.StopRoute()
     end
     GatherLog_ToggleWindow()
     check(ns.IsWindowShown(), "the Open key binding opens the window")

@@ -23,15 +23,19 @@ Click the pickaxe button on the minimap, or type `/glog` (or `/gatherlog`).
 
 New here? **How to use**, at the top of the window (or `/glog how`), is one short page with the few things to know. It shows by itself the first time a new player opens the window.
 
-1. Pick a tab (Ore, Herbs, Fish, Skins, Chests, Rares) and, if you like, one or more types in the list. The window opens on your own profession's tab.
+The window opens on **Where should I go?**: the best place for this character right now, how many spots you know there, how to get there, and **Start** (Y on a controller). Under it is the best place for each other thing the character can gather, each with its own Start. It suggests only what the character has the skill for, and says when a place is dangerous. An arrow then shows the way to the next stop, the game's own map marker is placed on it, and the route is drawn on the world map with numbered stops.
+
+To choose for yourself, press **All places**:
+
+1. Pick a tab (Ore, Herbs, Fish, Skins, Chests, Rares) and, if you like, one or more types in the list. The lists open on your own profession's tab.
 2. The right side ranks the zones you have records in. Hover a zone to see how its score was reached.
-3. Press **Start route**. An arrow shows the way to the next stop, the game's own map marker is placed on it, and the route is drawn on the world map with numbered stops.
+3. Press **Start route**. B, or **< Where should I go?** at the top, goes back to the first page.
 
 ## Routes follow one kind
 
 A route follows one kind of thing at a time: ore, or herbs, or chests, never a mix. `/glog route` (or the Route this zone key) picks the kind like this:
 
-1. If the GatherLog window is open, the tab it shows.
+1. If the GatherLog window is open on All places, the tab it shows.
 2. Otherwise your character's gathering profession: ore for a miner, herbs for a herbalist. A character with both gets ore.
 3. Otherwise the tab the window was last on (Ore to begin with).
 
@@ -141,7 +145,7 @@ Everything is saved on your own computer, in the game's saved-settings folder, a
 
 With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo). This page uses the Xbox names: on a PlayStation controller A is Cross, B is Circle, X is Square and Y is Triangle, and on a Nintendo one A and B, and X and Y, are the other way around.
 
-With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. On the window's Notes page, B goes back to the lists first. Y presses the main button where one shows a Y: **Import**, **Save** in the map note box, and **Add a note here** on the Notes page.
+With a game controller, the **B** button closes the GatherLog window and its data dialog, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, or while the loot window is open, B goes straight back to its usual job, even with a GatherLog window open. On the window's Notes page and on All places, B goes back a page first. Y presses the main button where one shows a Y: **Import**, **Save** in the map note box, and **Add a note here** on the Notes page.
 
 **One button for all of it:** set **Use GatherLog with a controller**. It puts a map pin on the rare in the banner, goes into the route panel (press it again, or B, to leave), or opens GatherLog, whichever fits. The panel never takes your buttons unless you ask, and a fight or loot gives them back at once.
 

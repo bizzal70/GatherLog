@@ -52,7 +52,9 @@ end
 -- Considers how many nodes there are and how reliably they have been there,
 -- how tight a loop they form, how far away they are, whether the zone is
 -- above the character's level, and whether it is hostile to their faction.
-function ns.RankZones(selection, profession)
+-- ableOnly: leaves out nodes this character lacks the skill for, so the
+-- route goes only to ones they can gather.
+function ns.RankZones(selection, profession, ableOnly)
     profession = profession or "ore"
     local playerLevel = UnitLevel("player")
     local faction = UnitFactionGroup("player")
@@ -64,7 +66,8 @@ function ns.RankZones(selection, profession)
     for mapID, nodes in pairs(ns.db.nodes) do
         local matching, weight, minedCount, tooHard = {}, 0, 0, 0
         for _, node in ipairs(nodes) do
-            if Matches(node, selection, profession) then
+            if Matches(node, selection, profession)
+                and not (ableOnly and ns.CanGather(ns.NodeName(node), profession) == "no") then
                 matching[#matching + 1] = node
                 if ns.CanGather(ns.NodeName(node), profession) == "no" then
                     -- Beyond this character's skill: worth nothing to them yet.

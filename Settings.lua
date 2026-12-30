@@ -417,6 +417,8 @@ function ns.HideSettings()
     if panel then panel:Hide() end
 end
 
+function ns.IsSettingsShown() return panel ~= nil and panel:IsShown() and true or false end
+
 ---------------------------------------------------------------------------
 -- An entry in the game's own options (Esc, Options, AddOns)
 ---------------------------------------------------------------------------

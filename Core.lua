@@ -608,10 +608,10 @@ function ns.ProfessionKinds()
 end
 
 -- The kind a route follows when none is named: the tab showing in the
--- window if it is open, otherwise this character's first gathering
+-- window if its lists are open, otherwise this character's first gathering
 -- profession, otherwise the window's last tab (ore to begin with).
 function ns.DefaultKind()
-    if ns.IsWindowShown and ns.IsWindowShown() then
+    if ns.IsListShown and ns.IsListShown() then
         return ns.GetWindowProfession()
     end
     return ns.ProfessionKinds()[1] or (ns.GetWindowProfession and ns.GetWindowProfession()) or "ore"

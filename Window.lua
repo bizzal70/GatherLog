@@ -23,6 +23,9 @@ local profession = "ore"   -- which tab is showing; the key of a kind
 local selectedTypes = {}
 local selectedZone
 local topScore = 1
+-- The window opens on "Where should I go?" (Where.lua); the lists of every
+-- place are behind it.
+local onLists = false
 
 ---------------------------------------------------------------------------
 -- Type rows: checkbox, colour swatch, name, node count
@@ -306,7 +309,20 @@ local function StatsText()
         Num(totalNodes), Num(zones), Num(flights), Num(crossings), Num(transports))
 end
 
+-- Which page is up: Notes and Options lie over whichever was there.
+local function PlaceWhere()
+    if not window then return end
+    if onLists or ns.IsNotesPageShown() or ns.IsSettingsShown() then
+        ns.HideWherePage()
+    elseif ns.IsWhereShown() then
+        ns.RefreshWhere()
+    else
+        ns.ShowWherePage(window, HEADER_HEIGHT + 1, WIDTH - 2)
+    end
+end
+
 local function Refresh()
+    PlaceWhere()
     local level, faction = UnitLevel("player"), UnitFactionGroup("player")
     local mapID = C_Map.GetBestMapForUnit("player")
     contextLabel:SetText(("Level %s %s  |cff808080in|r  %s"):format(
@@ -412,6 +428,7 @@ local function CreateTab(parent, key, width)
         Click()
         SelectProfession(key)
     end)
+    tab.key = key
     tabs[key] = tab
     return tab
 end
@@ -478,11 +495,27 @@ local function SetNotesOpen(open)
         ns.HideSettings()
         optionsButton.label:SetText("Options")
         ns.ShowNotesPage(window, HEADER_HEIGHT + 1, WIDTH - 2, HEIGHT - HEADER_HEIGHT - 2)
+        PlaceWhere()
     elseif ns.IsNotesPageShown() then
         ns.HideNotesPage()
         Refresh()
     end
     notesButton.label:SetText(open and "Back" or "Notes")
+end
+
+-- "Where should I go?" (true) or the lists of every place (false).
+function ns.ShowWhere(on)
+    onLists = not on
+    if window and window:IsShown() then
+        Refresh()
+        if onLists and ns.DPad then ns.DPad.Start(window) end
+    end
+end
+
+function ns.GetWindow() return window end
+
+function ns.CloseWindow()
+    if window then window:Hide() end
 end
 
 local function CreateWindow()
@@ -551,6 +584,7 @@ local function CreateWindow()
         SetNotesOpen(false)
         local open = ns.ToggleSettings(window, HEADER_HEIGHT + 1)
         optionsButton.label:SetText(open and "Back" or "Options")
+        PlaceWhere()
     end)
     optionsButton:SetHeight(24)
     optionsButton:SetPoint("RIGHT", close, "LEFT", -4, 0)
@@ -569,10 +603,26 @@ local function CreateWindow()
     notesButton:SetHeight(24)
     notesButton:SetPoint("RIGHT", pinsButton, "LEFT", -4, 0)
     -- With a controller, B shuts the notes page first, then the window.
-    window.padHints = function() return { close = ns.IsNotesPageShown() and "Back" or nil } end
+    -- The controller's cursor starts on Start, or on the lists' chosen place.
+    window.padFirst = function()
+        if ns.IsNotesPageShown() or ns.IsSettingsShown() then return nil end
+        if ns.IsWhereShown() then return ns.WhereFirst() end
+        for _, row in ipairs(zoneList.rows or {}) do
+            if row:IsShown() then return row end
+        end
+    end
+
+    -- From the lists it goes back to "Where should I go?".
+    window.padHints = function()
+        return { close = (ns.IsNotesPageShown() or onLists and not ns.IsSettingsShown()) and "Back" or nil }
+    end
     window.padBack = function()
         if ns.IsNotesPageShown() then
             SetNotesOpen(false)
+            return true
+        end
+        if onLists and not ns.IsSettingsShown() then
+            ns.ShowWhere(true)
             return true
         end
         return false
@@ -593,7 +643,11 @@ local function CreateWindow()
     stats:SetHeight(STATS_HEIGHT)
     Fill(stats, 0, 0, 0, 0.3)
     statsLabel = Label(stats, "GameFontDisableSmall")
-    statsLabel:SetPoint("LEFT", PADDING, 0)
+    local where = CreateButton(stats, "< Where should I go?", 150, false, function() ns.ShowWhere(true) end)
+    where:SetHeight(20)
+    where:SetPoint("LEFT", PADDING, 0)
+    window.where = where
+    statsLabel:SetPoint("LEFT", where, "RIGHT", 12, 0)
     skillLabel = Label(stats, "GameFontDisableSmall", "RIGHT")
     skillLabel:SetPoint("RIGHT", -PADDING, 0)
     statsLabel:SetPoint("RIGHT", skillLabel, "LEFT", -12, 0)   -- cut short, never over it
@@ -680,7 +734,9 @@ function ns.ToggleWindow()
         ns.HideSettings()
         optionsButton.label:SetText("Options")
         SetNotesOpen(false)
-        Refresh()
+        onLists = false
+        ns.FreshWhere()
+        Refresh()          -- before Show: with a controller, nothing may be made in an open window
         window:Show()
     end
 end
@@ -701,8 +757,8 @@ ns.HOWTO = {
                 text = "GatherLog remembers every ore vein, herb, fishing pool, chest and rare you gather or point at. Nothing to press." },
             { icon = Icon("INV_Misc_Spyglass_02"), head = "Choose where to go",
                 text = (found and "" or "After your first finds: ") .. (found and "Pick" or "pick")
-                    .. " a tab in GatherLog's window, such as Ore, then a zone. The best zones for you are at the top." },
-            { icon = Icon("INV_Misc_Map_01"), head = "Press Start route",
+                    .. " where to go in GatherLog's window. The best place for you is at the top. All places lists every one." },
+            { icon = Icon("INV_Misc_Map_01"), head = "Press Start",
                 text = "An arrow leads you from spot to spot, and they're numbered on the map. "
                     .. (pad and "To skip one or stop, press Use panel in GatherLog's window." or "Skip and Stop are on the arrow's panel.") },
             { icon = Icon("INV_Misc_Note_01"), head = "A place worth remembering?",
@@ -722,14 +778,20 @@ function ns.GetWindowProfession()
     return profession
 end
 
--- Switches the window to one kind's tab.
+-- Switches the window to one kind's tab, on the lists.
 function ns.SelectWindowTab(key)
     if not ns.KINDS[key] then return end
+    ns.ShowWhere(false)
     if window then
         SelectProfession(key)
     else
         profession = key
     end
+end
+
+-- Whether the lists, with a kind's tab, are what's on show.
+function ns.IsListShown()
+    return onLists and ns.IsWindowShown()
 end
 
 function ns.IsWindowShown()
@@ -747,6 +809,7 @@ function ns.ShowOptionsPage()
         ns.ToggleSettings(window, HEADER_HEIGHT + 1)
         optionsButton.label:SetText("Back")
     end
+    PlaceWhere()
 end
 
 -- Called when the saved data changes.

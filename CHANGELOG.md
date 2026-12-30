@@ -1,5 +1,16 @@
 # GatherLog
 
+## 0.38.0
+
+- **New: "Where should I go?"** GatherLog now opens with one clear answer: the best place for you right now, how many spots you know there, how to get there, and a big **Start** button (Y on a controller). Under it is the best place for each other thing your character can gather, each with its own Start.
+- It only suggests what this character has the skill for, and says in words when a place is dangerous or belongs to the other faction.
+- While a route runs, the page says which stop you're at, with Stop route beside it.
+- With a controller, the cursor starts on **Start**. After you close a page such as Options, it goes back to the button that opened it instead of hanging in empty space.
+- **All places** opens the lists as you know them: every zone and every kind. B, or "< Where should I go?" at the top, goes back.
+- New players read what to do first, instead of an empty list.
+- New file: needs a full restart of the game (not just /reload).
+- **Easier to find in the game's addon list:** it now sits under one heading with the other addons, Bizzal's Forever Toolkit.
+
 ## 0.37.1
 
 - **With a controller, Export and Import say what needs a keyboard, and why.** The on-screen keyboard no longer opens over Export by itself.
