@@ -354,6 +354,8 @@ local function CreatePanel(window, topOffset)
         function() return ns.db.sound end, function(v) ns.db.sound = v end), right)
     Place(CreateCheckbox(panel, "Nodes and the fishing bobber glow",
         function() return ns.db.reachGlow end, function(v) ns.db.reachGlow = v; ns.ApplyMarkers() end), right)
+    Place(CreateCheckbox(panel, "With the name and price of the one in reach",
+        function() return ns.db.nodeLabel ~= false end, function(v) ns.db.nodeLabel = v; ns.HideNodeLabel(); ns.RefreshGlows() end), right)
     Place(CreateCheckbox(panel, "Sound when a node is in reach",
         function() return ns.db.reachSound end, function(v) ns.db.reachSound = v end), right)
     Place(CreateCheckbox(panel, "Record nodes pointed at on the minimap",
@@ -362,10 +364,11 @@ local function CreatePanel(window, topOffset)
         function() return ns.db.findBanner end, function(v) ns.db.findBanner = v end), right)
     Place(CreateCheckbox(panel, "Quiet: nothing said for every find",
         function() return ns.db.quiet end, function(v) ns.db.quiet = v end), right)
+    -- Two that belong together, on one line.
+    CreateCheckbox(panel, "Lock it in place",
+        function() return ns.db.navLocked end, function(v) ns.db.navLocked = v end):SetPoint("TOPLEFT", right + 190, y)
     Place(CreateCheckbox(panel, "Show the route panel",
         function() return not ns.db.navHidden end, function(v) ns.db.navHidden = not v end), right)
-    Place(CreateCheckbox(panel, "Lock the route panel in place",
-        function() return ns.db.navLocked end, function(v) ns.db.navLocked = v end), right)
     y = y - 4
     skipButton = UI.CreateButton(panel, "", wide, false, CycleSkip)
     skipButton:SetPoint("TOPLEFT", right, y)

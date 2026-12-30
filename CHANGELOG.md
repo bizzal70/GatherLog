@@ -1,5 +1,14 @@
 # GatherLog
 
+## 0.39.0
+
+- **New: the name and price of a node, right above it.** When you're close enough to gather, you see what it is and what it's worth: "Copper Vein", and under it "Copper Ore  96c each". Nothing to press.
+- **It learns from what you gather.** The first time you mine a vein or pick a new herb, GatherLog remembers what came out, for all your characters. Until then you only see the name.
+- **The price** comes from AuctionMate, JunkMate or Auctionator, when one of them has seen it in the last 30 days. Otherwise it says what a vendor pays.
+- A vein or herb that's too hard for you says so, such as "Needs Mining 65".
+- Don't want it? Untick "With the name and price of the one in reach" in the options. It needs the glow above it switched on.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.38.0
 
 - **New: "Where should I go?"** GatherLog now opens with one clear answer: the best place for you right now, how many spots you know there, how to get there, and a big **Start** button (Y on a controller). Under it is the best place for each other thing your character can gather, each with its own Start.

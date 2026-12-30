@@ -31,6 +31,13 @@ To choose for yourself, press **All places**:
 2. The right side ranks the zones you have records in. Hover a zone to see how its score was reached.
 3. Press **Start route**. B, or **< Where should I go?** at the top, goes back to the first page.
 
+## In the world
+
+- **Nodes glow** when you're near enough for the game to show them to the addon: ore and herbs you can gather, chests, and the fishing bobber.
+- **The one in reach shows its name and price** right above it, with nothing to press: "Copper Vein", and under it "Copper Ore  96c each". What a node gives is learned the first time you gather one. The price is the auction house's from [AuctionMate](https://www.curseforge.com/wow/addons/auctionmate), [JunkMate](https://www.curseforge.com/wow/addons/junkmate) or Auctionator when one of them has a recent one, else what a vendor pays. If your skill is too low, it says that instead.
+
+Both can be switched off in the options.
+
 ## Routes follow one kind
 
 A route follows one kind of thing at a time: ore, or herbs, or chests, never a mix. `/glog route` (or the Route this zone key) picks the kind like this:
@@ -119,6 +126,7 @@ Confirmed working in the game during the Forever beta:
 - Pointing at nodes in the world and at tracking blips on the minimap
 - Profession skill, zone crossings on foot, and zone levels learned from the creatures you meet
 - The window, the Options page and the minimap pins
+- The name and price above a node in reach
 
 Written and tested outside the game, but not yet seen working in it:
 

@@ -825,7 +825,7 @@ for _, f in ipairs(Frames()) do
         f.__scripts.OnClick(f, "LeftButton"); f.__scripts.OnClick(f, "LeftButton"); toggles = toggles + 1
     end
 end
-check(toggles == 23, "every options checkbox toggles and toggles back (" .. toggles .. ")")
+check(toggles == 24, "every options checkbox toggles and toggles back (" .. toggles .. ")")
 check(ns.db.showPins and ns.db.showMinimapPins and ns.db.beacon and ns.db.sound and ns.db.minimapDetect and ns.db.showKinds.rare
     and not ns.db.quiet and not ns.db.navHidden and not ns.db.navLocked and ns.db.showMapNotes and ns.db.showMinimapNotes,
     "options are back where they started")
@@ -2368,6 +2368,88 @@ do
     for i = 1, 5 do UNITS["nameplate" .. i] = nil end
     C_NamePlate, ns.HasProfession, UnitIsUnit = realPlates, realHas, realIsUnit
     C_CVar.GetCVar, C_CVar.SetCVar = realGet, nil
+end
+
+-- The name and price above the node in reach (Worth.lua).
+do
+    local keep = { C_Item, GetLootSlotInfo, GetLootSlotLink, GetLootSourceInfo, GetNumLootItems, C_NamePlate, UnitIsUnit, ns.HasProfession, ns.CanGather, ns.db.yields }
+    local names = { [2770] = "Copper Ore", [2835] = "Rough Stone", [2447] = "Peacebloom", [765] = "Silverleaf", [774] = "Malachite" }
+    local vendor = { [2770] = 5, [2835] = 2, [2447] = 10 }
+    C_Item = setmetatable({ GetItemNameByID = function(id) return names[id] end,
+        GetItemInfo = function(id) return names[id], nil, 1, 1, 1, "", "", 20, "", 1, vendor[id] or 0 end }, { __index = keep[1] })
+    local drops, source = {}, "GameObject-0-1-2-3-1731-9"
+    GetNumLootItems = function() return #drops end
+    GetLootSlotInfo = function(slot) return "icon", names[drops[slot][1]], drops[slot][2] end
+    GetLootSlotLink = function(slot) return "|Hitem:" .. drops[slot][1] .. "::::|h[x]|h" end
+    GetLootSourceInfo = function() return source end
+    ns.db.yields = nil
+    local function Gather(name, kind, ...)
+        drops = { ... }
+        ns.NoteGather(name, kind)
+        ns.NodeLoot(); ns.NodeLoot()   -- LOOT_READY, then LOOT_OPENED (events are switched off by now)
+    end
+    check(ns.NodeItem("Copper Vein", "ore") == nil and ns.NodeWorthText("Copper Vein", "ore") == nil, "worth: a vein never mined says nothing about its ore")
+    check(ns.NodeItem("Peacebloom", "herb") == 2447 and ns.NodeItem("Wilted Peacebloom", "herb") == nil, "worth: a herb named like its item is known, a new one isn't guessed")
+    Gather("Copper Vein", "ore", { 2835, 4 }, { 2770, 2 })
+    check(ns.db.yields["Copper Vein"][2770].times == 1 and ns.db.yields["Copper Vein"][2770].total == 2, "worth: the same loot told twice counts once")
+    check(ns.NodeItem("Copper Vein", "ore") == 2770, "worth: ore before stone, when both came once")
+    Gather("Copper Vein", "ore", { 2770, 1 }); Gather("Copper Vein", "ore", { 774, 1 }, { 2770, 1 })
+    check(ns.NodeItem("Copper Vein", "ore") == 2770, "worth: a gem now and then doesn't change it")
+    source = "Creature-0-1-2-3-4-5"; Gather("Tin Vein", "ore", { 2835, 1 })
+    check(ns.db.yields["Tin Vein"] == nil, "worth: a creature looted right after isn't the vein's")
+    source = "GameObject-0-1-2-3-1731-9"
+    ns.NoteGather("Tin Vein", "ore"); NOW = NOW + 10; ns.NodeLoot()
+    check(ns.db.yields["Tin Vein"] == nil, "worth: nor loot much later")
+    Gather("Battered Chest", "chest", { 2835, 1 })
+    check(ns.db.yields["Battered Chest"] == nil, "worth: chests hold something else every time")
+
+    -- Whose price.
+    check(ns.NodeWorthText("Copper Vein", "ore") == "Copper Ore  a vendor pays 5c", "worth: no auction price, what a vendor pays: " .. tostring(ns.NodeWorthText("Copper Vein", "ore")))
+    JunkMate_AuctionPrice = function(id) return id == 2770 and 96 or nil end
+    check(ns.NodeWorthText("Copper Vein", "ore") == "Copper Ore  96c each", "worth: JunkMate's price")
+    AuctionMate_PriceOf = function(id) return id == 2770 and 110 or nil end
+    check(ns.NodeWorthText("Copper Vein", "ore") == "Copper Ore  1s 10c each", "worth: AuctionMate's first")
+    check(ns.NodeWorthText("Peacebloom", "herb") == "a vendor pays 10c", "worth: a name isn't said twice")
+    AuctionMate_PriceOf = function() error("broken") end
+    check(ns.NodeWorthText("Copper Vein", "ore") == "Copper Ore  96c each", "worth: another addon's error is no trouble")
+    AuctionMate_PriceOf, JunkMate_AuctionPrice = nil, nil
+    Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 90 end, GetAuctionAgeByItemID = function() return 40 end } } }
+    check(ns.NodeWorthText("Copper Vein", "ore"):find("vendor", 1, true), "worth: a price 40 days old is left out")
+    Auctionator.API.v1.GetAuctionAgeByItemID = function() return 2 end
+    check(ns.NodeWorthText("Copper Vein", "ore") == "Copper Ore  90c each", "worth: Auctionator's alone will do")
+    Auctionator = nil
+    check(ns.Coins(12345) == "1g 23s" and ns.Coins(200) == "2s", "worth: short amounts")
+    ns.CanGather = function() return "no", 65 end
+    check(ns.NodeWorthText("Tin Vein", "ore") == "Needs Mining 65", "worth: too hard for this character, it says so")
+    ns.CanGather = function() return "yes" end
+
+    -- On the plate.
+    local plates = {}
+    for i = 1, 2 do plates[i] = CreateFrame("Frame"); plates[i].UnitFrame = { unit = "nameplate" .. i, name = CreateFrame("Frame") }; plates[i].UnitFrame.name:Hide() end
+    C_NamePlate = { GetNamePlateForUnit = function(unit) return plates[tonumber(unit:match("%d+$"))] end, GetNamePlates = function() return plates end }
+    ns.HasProfession = function() return true end
+    UNITS.nameplate1 = { name = "Copper Vein", guid = "GameObject-0-1-2-3-1731-9" }
+    UNITS.nameplate2 = { name = "Copper Vein", guid = "GameObject-0-1-2-3-1731-8" }
+    local reach = 1
+    UnitIsUnit = function(a, b) return a == "nameplate" .. reach and b == "softinteract" end
+    ns.RefreshGlows()
+    local label = ns.NodeLabel()
+    check(label and label:IsShown() and label.plate == plates[1] and label.name:GetText() == "Copper Vein"
+        and label.worth:GetText() == "Copper Ore  a vendor pays 5c", "label: on the node in reach only, its name and what it's worth")
+    reach = 2; ns.RefreshGlows()
+    check(label.plate == plates[2] and label:IsShown(), "label: goes along to the next one")
+    plates[2].UnitFrame.name:Show(); ns.RefreshGlows()
+    check(label.name:GetText() == "" and label.worth:GetText() ~= "", "label: the game's own name isn't doubled")
+    reach = 9; ns.RefreshGlows()
+    check(not label:IsShown() and label.plate == nil, "label: gone when nothing is in reach")
+    reach = 1; ns.RefreshGlows(); ns.PlateRemoved("nameplate1")
+    check(not label:IsShown(), "label: gone with the node")
+    ns.db.nodeLabel = false; ns.RefreshGlows()
+    check(not label:IsShown(), "label: the option turns it off")
+    ns.db.nodeLabel = true
+    UNITS.nameplate1, UNITS.nameplate2 = nil, nil
+    plates = {}; ns.RefreshGlows()
+    C_Item, GetLootSlotInfo, GetLootSlotLink, GetLootSourceInfo, GetNumLootItems, C_NamePlate, UnitIsUnit, ns.HasProfession, ns.CanGather, ns.db.yields = unpack(keep, 1, 10)
 end
 
 -- What a controller can't do is said, with what to do instead.

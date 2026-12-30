@@ -246,6 +246,7 @@ local function ShowGlow(plate, unit, kind)
 end
 
 local function HideGlow(plate)
+    if plate then ns.HideNodeLabel(plate) end
     local frame = plate and glows[plate]
     if not frame then return end
     SetTwinkles(frame, 0, 1, 1, 1)
@@ -288,7 +289,13 @@ function ns.UpdateGlow(unit)
         HideGlow(plate)
         return
     end
-    if ShowGlow(plate, unit, kind) and kind ~= "bobber" then Reached(unit, kind) end
+    if ShowGlow(plate, unit, kind) and kind ~= "bobber" then
+        Reached(unit, kind)
+        local name = UnitName(unit)
+        if ns.IsUsable(name) then ns.ShowNodeLabel(plate, name, kind) end
+    else
+        ns.HideNodeLabel(plate)
+    end
 end
 
 function ns.PlateRemoved(unit) HideGlow(PlateFor(unit)) end

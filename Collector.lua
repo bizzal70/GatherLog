@@ -335,6 +335,7 @@ local function FinishCast(castGUID, outcome)
     local cast = pending
     if not cast or not ns.IsUsable(castGUID) or castGUID ~= cast.cast then return end
     pending = nil
+    if outcome == "mined" then ns.NoteGather(cast.name, cast.gatherer.key) end
     if cast.gatherer.Finish then
         cast.gatherer:Finish(cast.name, outcome)
     else
