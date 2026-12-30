@@ -33,7 +33,7 @@ To choose for yourself, press **All places**:
 
 ## In the world
 
-- **Nodes glow** when you're near enough for the game to show them to the addon: ore and herbs you can gather, chests, and the fishing bobber.
+- **Nodes glow** when you're near enough for the game to show them to the addon: ore and herbs you can gather, chests, and the fishing bobber. **Change look** in the options sets the shape (sparkle, beam or marker), size, brightness and colors, with a set for color-blind players and a live preview. Far nodes don't glow: the game only shows addons the ones close to you.
 - **The one in reach shows its name and price** right above it, with nothing to press: "Copper Vein", and under it "Copper Ore  96c each". What a node gives is learned the first time you gather one. The price is the auction house's from [AuctionMate](https://www.curseforge.com/wow/addons/auctionmate), [JunkMate](https://www.curseforge.com/wow/addons/junkmate) or Auctionator when one of them has a recent one, else what a vendor pays. If your skill is too low, it says that instead.
 
 Both can be switched off in the options.
@@ -127,6 +127,7 @@ Confirmed working in the game during the Forever beta:
 - Profession skill, zone crossings on foot, and zone levels learned from the creatures you meet
 - The window, the Options page and the minimap pins
 - The name and price above a node in reach
+- The sparkle, beam and marker glows, and the page to choose them
 
 Written and tested outside the game, but not yet seen working in it:
 

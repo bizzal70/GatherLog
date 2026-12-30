@@ -818,6 +818,7 @@ SKILLS = {}
 
 -- 3. options page ------------------------------------------------------------
 if not GatherLogWindow:IsShown() then SlashCmdList.GATHERLOG("") end
+OWN_WINDOW = GatherLogWindow     -- other copies of the addon are loaded further on
 local toggles = 0
 ns.ToggleSettings(GatherLogWindow, 41)
 for _, f in ipairs(Frames()) do
@@ -2450,6 +2451,53 @@ do
     UNITS.nameplate1, UNITS.nameplate2 = nil, nil
     plates = {}; ns.RefreshGlows()
     C_Item, GetLootSlotInfo, GetLootSlotLink, GetLootSourceInfo, GetNumLootItems, C_NamePlate, UnitIsUnit, ns.HasProfession, ns.CanGather, ns.db.yields = unpack(keep, 1, 10)
+end
+
+-- How nodes glow (GlowPage.lua).
+do
+    if not ns.IsWindowShown() then ns.ToggleWindow() end
+    ns.ShowOptionsPage()
+    ns.db.glowShape, ns.db.glowSize, ns.db.glowBright, ns.db.glowColors = nil, "huge", nil, nil
+    check(ns.GlowChosen("glowShape") == "sparkle" and ns.GlowChosen("glowSize") == "medium", "glow look: older saved data, or a value it doesn't know: the usual look")
+    ns.glowLookButton.__scripts.OnClick(ns.glowLookButton)
+    local page = ns.glowPage
+    check(ns.IsGlowPageShown() and page.padCover == true and OWN_WINDOW.padFirst() == page.rows[1].buttons[1], "glow look: opens over the options, the cursor on the shape chosen")
+    check(ns.glowPageBottom <= 438, "glow look: fits the window: " .. ns.glowPageBottom)
+    check(OWN_WINDOW.padHints().close == "Back", "glow look: B says Back")
+    local combos = 0
+    for a = 1, 3 do for b = 1, 3 do for c = 1, 3 do for d = 1, 3 do
+        for row, choice in ipairs({ a, b, c, d }) do
+            local button = page.rows[row].buttons[choice]
+            button.__scripts.OnClick(button)
+        end
+        local shape = ns.GlowChosen("glowShape")
+        for _, sample in ipairs(page.samples) do
+            local on = 0
+            for _, twinkle in ipairs(sample.glow.twinkles) do if twinkle.on then on = on + 1 end end
+            assert((on > 0) == (shape == "sparkle") and sample.glow.beam:IsShown() == (shape == "beam") and sample.glow.marker:IsShown() == (shape == "marker"), "one shape at a time")
+        end
+        combos = combos + 1
+    end end end end
+    check(combos == 81, "glow look: every mix of choices draws, one shape at a time")
+    for _, row in ipairs(page.rows) do
+        local ticks = 0
+        for _, button in ipairs(row.buttons) do if button.tick:IsShown() then ticks = ticks + 1 end end
+        assert(ticks == 1, "one tick in each row")
+    end
+    check(OWN_WINDOW.padFirst() == page.rows[1].buttons[3], "glow look: with Marker chosen the cursor starts there")
+    local seen = {}
+    for _, kind in ipairs({ "ore", "herb", "fish", "chest" }) do seen[table.concat({ ns.GlowColor(kind) }, ",")] = true end
+    local many = 0; for _ in pairs(seen) do many = many + 1 end
+    check(many == 4, "glow look: the color-blind set has a color for each kind")
+    ns.db.reachGlow = false; ns.HideGlowPage(); ns.ShowGlowPage()
+    check(page.off:GetText():find("switched off", 1, true), "glow look: says so when the glow is off")
+    ns.db.reachGlow = true
+    check(OWN_WINDOW.padBack() == true and not ns.IsGlowPageShown() and ns.IsSettingsShown(), "glow look: B goes back to the options")
+    ns.ShowGlowPage()
+    ns.ToggleWindow(); ns.ToggleWindow()
+    check(not ns.IsGlowPageShown() and not ns.IsSettingsShown(), "glow look: closed with the window, the next opening starts afresh")
+    ns.ToggleWindow()
+    for key, value in pairs(ns.GLOW_DEFAULTS) do ns.db[key] = value end
 end
 
 -- What a controller can't do is said, with what to do instead.

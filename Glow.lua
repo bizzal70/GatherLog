@@ -5,10 +5,10 @@ local _, ns = ...
 --
 -- How: the game's interact markers (its "soft target" settings) give
 -- nearby objects a nameplate, which follows the object on screen. A glow
--- of GatherLog's own (small twinkles, like the game's quest sparkle) is
--- put on the plate of every node this character can
+-- of GatherLog's own (small twinkles, like the game's quest sparkle, or
+-- a beam or marker: GlowPage.lua has the choices) is put on the plate of every node this character can
 -- gather (chests and the bobber always), and the one in reach (the
--- object the interact key would use) gets more twinkles, with a sound if
+-- object the interact key would use) stands out more, with a sound if
 -- wanted. Other Forever addons (Node Sight, Glowing Nodes) work this way.
 --
 -- The game settings changed are kept as they were and put back when the
@@ -123,11 +123,41 @@ function ns.GlowKind(unit)
     return kind
 end
 
-local function KindColour(kind)
-    if kind == "bobber" then return 1, 1, 1 end
+-- What the player chose (GlowPage.lua). Each list is in the order it is shown.
+ns.GLOW_CHOICES = {
+    glowShape = { "sparkle", "beam", "marker" },
+    glowSize = { "small", "medium", "large" },
+    glowBright = { "soft", "normal", "bright" },
+    glowColors = { "gold", "kind", "safe" },
+}
+
+local function Chosen(key)
+    local value = ns.db and ns.db[key]
+    for _, choice in ipairs(ns.GLOW_CHOICES[key]) do if choice == value then return value end end
+    return ns.GLOW_DEFAULTS[key]
+end
+ns.GlowChosen = Chosen
+
+ns.GLOW_DEFAULTS = { glowShape = "sparkle", glowSize = "medium", glowBright = "normal", glowColors = "gold" }
+
+-- Colors that stay apart for the three common kinds of color blindness
+-- (worked out with the Machado 2009 model: the closest two differ by 22 in
+-- Lab, where 2 is just visible; in warm gold a pool and a chest differ by 3).
+local SAFE = {
+    ore = { 0.95, 0.45, 0 }, herb = { 0.20, 0.50, 1 }, fish = { 1, 0.90, 0.10 },
+    chest = { 1, 1, 1 }, bobber = { 1, 1, 1 },
+}
+-- Warm white-gold, like the quest sparkle, with a touch of the kind's color.
+local GOLD = { 1, 0.9, 0.55 }
+local TINT = 0.25
+
+function ns.GlowColor(kind)
     local info = ns.KINDS and ns.KINDS[kind]
-    if info and info.colors and info.colors[3] then return unpack(info.colors[3]) end
-    return 1, 0.85, 0.35
+    local own = info and info.colors and info.colors[3] or kind == "bobber" and { 1, 1, 1 } or { 1, 0.85, 0.35 }
+    local set = Chosen("glowColors")
+    if set == "safe" then return unpack(SAFE[kind] or own) end
+    if set == "kind" then return unpack(own) end
+    return GOLD[1] * (1 - TINT) + own[1] * TINT, GOLD[2] * (1 - TINT) + own[2] * TINT, GOLD[3] * (1 - TINT) + own[3] * TINT
 end
 
 ---------------------------------------------------------------------------
@@ -143,9 +173,9 @@ local STAR = "Interface\\Cooldown\\star4"
 local NODE_OFFSET, BOBBER_OFFSET = -45, 0
 local AREA_W, AREA_H = 46, 30        -- the oval the twinkles appear in
 local TWINKLES, NEAR_TWINKLES = 7, 12 -- how many: around a node, and the one in reach
--- Warm white-gold, like the quest sparkle, with a touch of the kind's colour.
-local GOLD = { 1, 0.9, 0.55 }
-local TINT = 0.25
+local SIZES = { small = 0.7, medium = 1, large = 1.5 }
+-- How strong it is, and how many twinkles for each of today's.
+local BRIGHT = { soft = { 0.5, 0.7 }, normal = { 0.9, 1 }, bright = { 1, 1.7 } }
 
 local glows = {}   -- plate -> its glow frame
 local spare = {}   -- glow frames not in use
@@ -169,12 +199,13 @@ local function NewTwinkle(frame)
     local riseOut = group:CreateAnimation("Translation")
     riseOut:SetOffset(0, 10); riseOut:SetDuration(0.7); riseOut:SetOrder(2)
     local twinkle = { star = star, group = group, first = { fadeIn, riseIn } }
+    twinkle.Strength = function(alpha) fadeIn:SetToAlpha(alpha); fadeOut:SetFromAlpha(alpha) end
     local function Place()
         -- Anywhere in the oval, more often near its middle.
         local angle, reach = random() * 6.2832, math.sqrt(random())
         star:ClearAllPoints()
-        star:SetPoint("CENTER", frame, "CENTER", math.cos(angle) * reach * AREA_W / 2, math.sin(angle) * reach * AREA_H / 2)
-        local size = 9 + random() * 9
+        star:SetPoint("CENTER", frame, "CENTER", math.cos(angle) * reach * AREA_W * frame.big / 2, math.sin(angle) * reach * AREA_H * frame.big / 2)
+        local size = (9 + random() * 9) * frame.big
         star:SetSize(size, size)
         local pause = random() * 0.9
         for _, animation in ipairs(twinkle.first) do
@@ -190,6 +221,88 @@ local function NewTwinkle(frame)
     return twinkle
 end
 
+-- A fade in and out for a while, over and over.
+local function Pulse(region, low, seconds)
+    local group = region:CreateAnimationGroup()
+    if group.SetLooping then group:SetLooping("BOUNCE") end
+    local fade = group:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1); fade:SetToAlpha(low); fade:SetDuration(seconds); fade:SetOrder(1)
+    return group
+end
+
+-- On or off; one already going isn't started over at every look.
+local function SetPulse(group, on)
+    if not on then group:Stop()
+    elseif not (group.IsPlaying and group:IsPlaying()) then group:Play() end
+end
+
+-- A beam of light: three soft strips, strong at the foot and gone at the top.
+local BEAM_H, STRIPS = 90, { { 26, 0.22 }, { 14, 0.38 }, { 5, 0.85 } }
+local function NewBeam(frame)
+    local beam = CreateFrame("Frame", nil, frame)
+    beam:EnableMouse(false)
+    beam:SetPoint("BOTTOM", frame, "CENTER", 0, -10)
+    beam.strips = {}
+    for index in ipairs(STRIPS) do
+        local strip = beam:CreateTexture(nil, "ARTWORK")
+        strip:SetColorTexture(1, 1, 1, 1)
+        if strip.SetBlendMode then strip:SetBlendMode("ADD") end
+        strip:SetPoint("BOTTOM")
+        beam.strips[index] = strip
+    end
+    beam.pulse = Pulse(beam, 0.45, 0.6)
+    beam:Hide()
+    return beam
+end
+
+local function DrawBeam(beam, near, big, strength, r, g, b)
+    local wide, tall = big * (near and 1.5 or 1), BEAM_H * big * (near and 1.25 or 1)
+    beam:SetSize(STRIPS[1][1] * wide, tall)
+    for index, strip in ipairs(beam.strips) do
+        strip:SetSize(STRIPS[index][1] * wide, tall)
+        local alpha = STRIPS[index][2] * strength
+        local ok = CreateColor and pcall(strip.SetGradient, strip, "VERTICAL", CreateColor(r, g, b, alpha), CreateColor(r, g, b, 0))
+        if not ok then strip:SetColorTexture(r, g, b, alpha * 0.5) end
+    end
+    beam:Show()
+    SetPulse(beam.pulse, near)
+end
+
+-- A marker: a picture of what it is, in a border of its color.
+local MARKER = 26
+local function NewMarker(frame)
+    local marker = CreateFrame("Frame", nil, frame)
+    marker:EnableMouse(false)
+    marker:SetPoint("CENTER", frame, "CENTER", 0, 12)
+    marker.border = marker:CreateTexture(nil, "BACKGROUND")
+    marker.border:SetAllPoints()
+    marker.dark = marker:CreateTexture(nil, "BORDER")
+    marker.dark:SetColorTexture(0, 0, 0, 1)
+    marker.dark:SetPoint("CENTER")
+    marker.picture = marker:CreateTexture(nil, "ARTWORK")
+    marker.picture:SetPoint("CENTER")
+    marker.pulse = Pulse(marker, 0.55, 0.5)
+    marker:Hide()
+    return marker
+end
+
+local function DrawMarker(marker, kind, near, big, strength, r, g, b)
+    local size = MARKER * big * (near and 1.35 or 1)
+    local edge = math.max(2, size * 0.09)
+    marker:SetSize(size, size)
+    marker.border:SetColorTexture(r, g, b, 1)
+    marker.dark:SetSize(size - edge * 2, size - edge * 2)
+    marker.picture:SetSize(size - edge * 2 - 2, size - edge * 2 - 2)
+    local shows = kind == "bobber" and "fish" or kind
+    if marker.shows ~= shows then
+        marker.shows = shows
+        ns.SetKindPicture(marker.picture, shows)
+    end
+    marker:SetAlpha(strength)
+    marker:Show()
+    SetPulse(marker.pulse, near)
+end
+
 -- With the controller UI on, the game watches CreateFrame and a frame made
 -- with a parent inside an open window taints it, so the frame is made
 -- without one and parented afterwards.
@@ -198,14 +311,18 @@ local function NewGlow()
     frame:Hide()
     frame:SetSize(AREA_W, AREA_H)
     frame:EnableMouse(false)
+    frame.big = 1
     frame.twinkles = {}
-    for index = 1, NEAR_TWINKLES do frame.twinkles[index] = NewTwinkle(frame) end
+    frame.beam, frame.marker = NewBeam(frame), NewMarker(frame)
     return frame
 end
+ns.NewGlow = NewGlow
 
-local function SetTwinkles(frame, count, r, g, b)
+local function SetTwinkles(frame, count, r, g, b, alpha)
+    for index = #frame.twinkles + 1, count do frame.twinkles[index] = NewTwinkle(frame) end
     for index, twinkle in ipairs(frame.twinkles) do
         twinkle.star:SetVertexColor(r, g, b)
+        if alpha then twinkle.Strength(alpha) end
         local wanted = index <= count
         if wanted and not twinkle.on then
             twinkle.on = true
@@ -217,6 +334,26 @@ local function SetTwinkles(frame, count, r, g, b)
             twinkle.star:SetAlpha(0)
         end
     end
+end
+
+-- Draws a kind's glow the way the player chose. `near`: the one in reach.
+function ns.DrawGlow(frame, kind, near)
+    local r, g, b = ns.GlowColor(kind)
+    local shape, bright = Chosen("glowShape"), BRIGHT[Chosen("glowBright")]
+    frame.big = SIZES[Chosen("glowSize")]
+    frame.shape = shape
+    if shape == "beam" then DrawBeam(frame.beam, near, frame.big, bright[1], r, g, b) else frame.beam:Hide() end
+    if shape == "marker" then DrawMarker(frame.marker, kind, near, frame.big, bright[1], r, g, b) else frame.marker:Hide() end
+    local count = shape == "sparkle" and math.floor((near and NEAR_TWINKLES or TWINKLES) * bright[2] + 0.5) or 0
+    SetTwinkles(frame, count, r, g, b, bright[1])
+    frame:Show()
+end
+
+function ns.ClearGlow(frame)
+    SetTwinkles(frame, 0, 1, 1, 1)
+    frame.beam:Hide()
+    frame.marker:Hide()
+    frame:Hide()
 end
 
 ns.glowCount = 0       -- plates glowing now (for the tests and debug)
@@ -231,17 +368,12 @@ local function ShowGlow(plate, unit, kind)
         glows[plate] = frame
         ns.glowCount = ns.glowCount + 1
     end
-    local r, g, b = KindColour(kind)
-    r = GOLD[1] * (1 - TINT) + r * TINT
-    g = GOLD[2] * (1 - TINT) + g * TINT
-    b = GOLD[3] * (1 - TINT) + b * TINT
     frame:ClearAllPoints()
     frame:SetPoint("CENTER", plate, "BOTTOM", 0, kind == "bobber" and BOBBER_OFFSET or NODE_OFFSET)
-    -- The one in reach: more twinkles.
+    -- The one in reach stands out: more twinkles, or bigger and pulsing.
     local picked = UnitIsUnit and UnitIsUnit(unit, "softinteract")
     local near = ns.IsUsable(picked) and picked == true
-    frame:Show()
-    SetTwinkles(frame, near and NEAR_TWINKLES or TWINKLES, r, g, b)
+    ns.DrawGlow(frame, kind, near)
     return near
 end
 
@@ -249,8 +381,7 @@ local function HideGlow(plate)
     if plate then ns.HideNodeLabel(plate) end
     local frame = plate and glows[plate]
     if not frame then return end
-    SetTwinkles(frame, 0, 1, 1, 1)
-    frame:Hide()
+    ns.ClearGlow(frame)
     frame:ClearAllPoints()
     frame:SetParent(nil)
     glows[plate] = nil

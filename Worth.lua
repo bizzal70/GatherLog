@@ -194,6 +194,7 @@ function ns.ShowNodeLabel(plate, name, kind)
     if label.plate ~= plate then
         label:SetParent(plate)
         label:SetFrameStrata("BACKGROUND")
+        label:SetFrameLevel((plate:GetFrameLevel() or 1) + 10)     -- over a tall beam
         label:ClearAllPoints()
         label:SetPoint("BOTTOM", plate, "TOP", 0, ABOVE)
     end

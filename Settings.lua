@@ -352,8 +352,14 @@ local function CreatePanel(window, topOffset)
         function() return ns.db.tomtom ~= false end, function(v) ns.db.tomtom = v; if not v then ns.TomTomClear() end end), right)
     Place(CreateCheckbox(panel, "Sound on reaching a stop",
         function() return ns.db.sound end, function(v) ns.db.sound = v end), right)
-    Place(CreateCheckbox(panel, "Nodes and the fishing bobber glow",
-        function() return ns.db.reachGlow end, function(v) ns.db.reachGlow = v; ns.ApplyMarkers() end), right)
+    local glowLook = UI.CreateButton(panel, "Change look", 100, false, function() ns.ShowGlowPage(window, topOffset) end)
+    glowLook:SetHeight(20)
+    glowLook:SetPoint("TOPLEFT", right + 272, y)
+    ns.glowLookButton = glowLook
+    local glowBox = CreateCheckbox(panel, "Nodes and the fishing bobber glow",
+        function() return ns.db.reachGlow end, function(v) ns.db.reachGlow = v; ns.ApplyMarkers() end)
+    glowBox:SetWidth(264)
+    Place(glowBox, right)
     Place(CreateCheckbox(panel, "With the name and price of the one in reach",
         function() return ns.db.nodeLabel ~= false end, function(v) ns.db.nodeLabel = v; ns.HideNodeLabel(); ns.RefreshGlows() end), right)
     Place(CreateCheckbox(panel, "Sound when a node is in reach",
@@ -401,6 +407,7 @@ end
 -- whether it is now showing.
 function ns.ToggleSettings(window, topOffset)
     if not panel then CreatePanel(window, topOffset) end
+    ns.HideGlowPage()
     if panel:IsShown() then
         panel:Hide()
         ns.RefreshWindow()
@@ -417,6 +424,7 @@ function ns.ToggleSettings(window, topOffset)
 end
 
 function ns.HideSettings()
+    ns.HideGlowPage()
     if panel then panel:Hide() end
 end
 

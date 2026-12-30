@@ -93,6 +93,7 @@ local defaults = {
     showMapNotes = true,      -- the player's map notes on the world map (Notes.lua)
     showMinimapNotes = true,  -- and on the minimap
     reachGlow = true,    -- nodes, chests and the fishing bobber glow in the world (Glow.lua)
+    glowShape = "sparkle", glowSize = "medium", glowBright = "normal", glowColors = "gold",   -- how it looks (GlowPage.lua)
     nodeLabel = true,    -- the name and price above the node in reach (Worth.lua)
     reachSound = false,  -- a soft sound when a node comes into reach
 }

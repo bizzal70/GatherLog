@@ -1,5 +1,17 @@
 # GatherLog
 
+## 0.40.0
+
+- **New: choose how nodes glow.** In the options, press **Change look** beside "Nodes and the fishing bobber glow". A preview shows every choice as you make it, and it all works with a controller.
+  - **Shape:** Sparkle (as before), Beam (a tall beam of light) or Marker (a picture of what it is).
+  - **Size** and **brightness:** three steps each.
+  - **Colors:** Gold (as before), By kind (the colors of the map pins) or Color-blind.
+- **Easier if you're color-blind.** In the gold glow, a fishing pool and a chest look almost the same to many color-blind players. The Color-blind colors stay apart for the three common kinds of color blindness, and Marker doesn't need color at all.
+- The one in reach still stands out in every shape: more twinkles, or bigger and pulsing.
+- The page also says why far nodes don't glow: the game only shows addons the ones close to you.
+- Nothing changes until you choose something else.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.39.0
 
 - **New: the name and price of a node, right above it.** When you're close enough to gather, you see what it is and what it's worth: "Copper Vein", and under it "Copper Ore  96c each". Nothing to press.

@@ -581,6 +581,8 @@ local function CreateWindow()
     local close = CreateCloseButton(header)
     -- Opens the options page over the lists, and reads "Back" while it is up.
     optionsButton = CreateButton(header, "Options", 76, false, function()
+        -- From the glow page it goes back to the options.
+        if ns.IsGlowPageShown() then ns.HideGlowPage() return end
         SetNotesOpen(false)
         local open = ns.ToggleSettings(window, HEADER_HEIGHT + 1)
         optionsButton.label:SetText(open and "Back" or "Options")
@@ -605,6 +607,7 @@ local function CreateWindow()
     -- With a controller, B shuts the notes page first, then the window.
     -- The controller's cursor starts on Start, or on the lists' chosen place.
     window.padFirst = function()
+        if ns.IsGlowPageShown() then return ns.GlowPageFirst() end
         if ns.IsNotesPageShown() or ns.IsSettingsShown() then return nil end
         if ns.IsWhereShown() then return ns.WhereFirst() end
         for _, row in ipairs(zoneList.rows or {}) do
@@ -614,9 +617,13 @@ local function CreateWindow()
 
     -- From the lists it goes back to "Where should I go?".
     window.padHints = function()
-        return { close = (ns.IsNotesPageShown() or onLists and not ns.IsSettingsShown()) and "Back" or nil }
+        return { close = (ns.IsNotesPageShown() or ns.IsGlowPageShown() or onLists and not ns.IsSettingsShown()) and "Back" or nil }
     end
     window.padBack = function()
+        if ns.IsGlowPageShown() then
+            ns.HideGlowPage()
+            return true
+        end
         if ns.IsNotesPageShown() then
             SetNotesOpen(false)
             return true

@@ -167,6 +167,8 @@ local function SetPicture(icon, kind)
     if ok and ns.IsUsable(texture) then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
 end
 
+ns.SetKindPicture = SetPicture     -- for the markers in the world (Glow.lua)
+
 local function Text(parent, font, width)
     local label = ns.UI.Label(parent, font)
     label:SetWordWrap(true)
