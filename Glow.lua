@@ -1,7 +1,8 @@
 local _, ns = ...
 
 -- Makes herbs, ore, fishing pools, chests and the fishing bobber glow in
--- the world.
+-- the world. (Dead animals to skin can't: Skins.lua says why, and what
+-- they have instead.)
 --
 -- How: the game's interact markers (its "soft target" settings) give
 -- nearby objects a nameplate, which follows the object on screen. A glow
@@ -88,6 +89,7 @@ function ns.ApplyMarkers()
         ns.db.markerSaved = nil
     end
     ns.RefreshGlows()
+    if ns.RefreshSkins then ns.RefreshSkins() end
     return changed
 end
 
@@ -145,7 +147,7 @@ ns.GLOW_DEFAULTS = { glowShape = "sparkle", glowSize = "medium", glowBright = "n
 -- Lab, where 2 is just visible; in warm gold a pool and a chest differ by 3).
 local SAFE = {
     ore = { 0.95, 0.45, 0 }, herb = { 0.20, 0.50, 1 }, fish = { 1, 0.90, 0.10 },
-    chest = { 1, 1, 1 }, bobber = { 1, 1, 1 },
+    chest = { 1, 1, 1 }, bobber = { 1, 1, 1 }, skin = { 0.70, 0.40, 0.60 },
 }
 -- Warm white-gold, like the quest sparkle, with a touch of the kind's color.
 local GOLD = { 1, 0.9, 0.55 }
@@ -409,6 +411,7 @@ local function Reached(unit, kind)
         if kit then pcall(PlaySound, kit) end
     end
 end
+ns.Reached = Reached
 
 -- Puts the right glow (or none) on a unit's plate.
 function ns.UpdateGlow(unit)
@@ -475,6 +478,7 @@ end)
 for event in pairs(events) do pcall(frame.RegisterEvent, frame, event) end
 
 ns.onLogin[#ns.onLogin + 1] = function()
+    ns.db.skinLog, ns.db.skinPlateSaved = nil, nil    -- left by a test version
     ns.ApplyMarkers()
     -- Blizzard sets up a plate after the event fires; looking again then
     -- catches plates the event saw too early.

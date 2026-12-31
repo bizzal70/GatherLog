@@ -933,6 +933,17 @@ check(#misread == 0, "every classic ore, herb, fishing pool and chest is known b
 -- the interact highlight, with no cursor on the node
 P.x = 0.8; NOW = NOW + 1
 UNITS.softinteract = { name = "Wilted Peacebloom", guid = "GameObject-0-1-2-3" }
+do
+    local watching = 0
+    for _, f in ipairs(Frames()) do
+        if rawget(f, "skinWatcher") then
+            for _, event in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "LOOT_CLOSED" }) do
+                if f.__events[event] then watching = watching + 1 end
+            end
+        end
+    end
+    check(watching == 4, "skins: the game's four events are listened to: " .. watching)
+end
 Fire("PLAYER_SOFT_INTERACT_CHANGED", "", "GameObject-0-1-2-3")
 local walkedUp
 for _, node in ipairs(ns.db.nodes[31]) do if ns.NodeName(node) == "Wilted Peacebloom" then walkedUp = node end end
@@ -2367,6 +2378,109 @@ do
     check(ns.glowCount == count, "turning the glow off takes every glow away")
     ns.db.reachGlow, ns.db.reachSound = true, false
     for i = 1, 5 do UNITS["nameplate" .. i] = nil end
+
+    -- Skins.lua: a dead animal gets a sign, once it is looted.
+    local realTip, lines, loot, near = C_TooltipInfo, {}, true, true
+    C_TooltipInfo = { GetUnit = function() return { lines = lines } end }
+    UnitHasLootInteraction = function(unit) return UNITS[unit] ~= nil and loot end
+    UnitIsInInteractRange = function(unit) return UNITS[unit] ~= nil and near end
+    ns.HasProfession = function(kind) return kind == "skin" end
+    -- (An earlier block took every frame's events away.)
+    local function Fire(event)
+        for _, f in ipairs(Frames()) do if rawget(f, "skinWatcher") then f.__scripts.OnEvent(f, event) end end
+    end
+    AFTERS = {}
+    local function RunAfters()
+        local due = AFTERS
+        AFTERS = {}
+        for _, fn in ipairs(due) do fn() end
+    end
+    local function Shown() local sign = ns.SkinSign() return sign ~= nil and sign:IsShown() end
+    local function Marks()
+        ns.RefreshMinimapPins()
+        local shown = 0
+        for _, f in ipairs(Frames()) do if rawget(f, "skinBody") and f:IsShown() then shown = shown + 1 end end
+        return shown
+    end
+    local realPins, realHide, realYields = ns.db.showMinimapPins, ns.db.hidePins, ns.db.yields
+    ns.db.showMinimapPins, ns.db.hidePins, ns.db.yields = true, false, {}
+    local boar = { name = "Crag Boar", guid = "Creature-0-1-2-3-1125-9" }
+    local skinnable = { { leftText = "Crag Boar" }, { leftText = "Skinnable", leftColor = { r = 0.25, g = 0.75, b = 0.25 } } }
+    UNITS.softinteract, lines = boar, skinnable
+    Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check(not Shown(), "skins: no sign for a living animal")
+    boar.dead = true
+    Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check(not Shown() and #ns.skinBodies == 0, "skins: nor before it is looted, whatever its tooltip says")
+    loot, near = false, false
+    Fire("LOOT_CLOSED"); RunAfters()
+    check(Shown() and ns.SkinSign().name:GetText() == "Skin: Crag Boar", "skins: looted: the sign, with its name")
+    check(Marks() == 0, "skins: no mark from afar: the game doesn't say where the body is")
+    near = true
+    Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check(Marks() == 1 and ns.skinBodies[1].name == "Crag Boar", "skins: close to it, it's marked on the minimap")
+    Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check(#ns.skinBodies == 1, "skins: one mark for one body")
+    UNITS.softinteract = nil
+    Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check(Shown(), "skins: passing by, the sign doesn't flicker")
+    UNITS.softinteract = boar; Fire("PLAYER_SOFT_INTERACT_CHANGED"); RunAfters()
+    check(Shown(), "skins: back within a moment, it stays")
+    UNITS.softinteract = nil
+    Fire("PLAYER_SOFT_INTERACT_CHANGED"); RunAfters()
+    check(not Shown() and Marks() == 1, "skins: walked off: no sign, the mark stays")
+    ns.db.hidePins = true
+    check(Marks() == 0, "skins: hidden with the other pins")
+    ns.db.hidePins = false
+    UNITS.softinteract = { name = "Wolf", guid = "Creature-0-1-2-3-69-7", dead = true }
+    Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check(Shown() and Marks() == 2, "skins: one you never fought or looted yourself gets the sign and a mark too")
+    local lock = InCombatLockdown
+    InCombatLockdown = function() return true end
+    Fire("PLAYER_REGEN_DISABLED")
+    check(not Shown(), "skins: no sign in a fight")
+    InCombatLockdown = lock
+    Fire("PLAYER_REGEN_ENABLED")
+    check(Shown(), "skins: back after it")
+    lines = { { leftText = "Wolf" }, { leftText = "Corpse" } }
+    Fire("LOOT_CLOSED"); RunAfters()
+    check(not Shown() and Marks() == 1, "skins: skinned: the sign and its mark go")
+    lines = { { leftText = "Skinnable", leftColor = { r = 1, g = 0.13, b = 0.13 } } }
+    Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check(not Shown(), "skins: no sign when your Skinning is too low")
+    lines[1].leftColor = nil
+    Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check(Shown(), "skins: no color from the game: the sign shows")
+    ns.db.reachGlow = false; ns.ApplyMarkers()
+    check(not Shown() and Marks() == 0, "skins: off with the glow")
+    ns.db.reachGlow = true; ns.ApplyMarkers()
+    check(Shown(), "skins: and on with it")
+    for _, shape in ipairs({ "beam", "marker", "sparkle" }) do
+        ns.db.glowShape = shape
+        Fire("PLAYER_SOFT_INTERACT_CHANGED")
+        check(ns.SkinSign().icon:IsShown() == (shape ~= "marker"), "skins: one picture with the look " .. shape)
+    end
+    local old = GetTime
+    GetTime = function() return old() + 400 end
+    check(Marks() == 0, "skins: the marks go after five minutes")
+    GetTime = old
+    UNITS.softinteract = { name = "Innkeeper", guid = "Creature-0-1-2-3-99-9" }
+    Fire("PLAYER_SOFT_INTERACT_CHANGED"); RunAfters()
+    check(not Shown(), "skins: no sign for a person")
+    UNITS.softinteract, lines = boar, skinnable
+    ns.HasProfession = function(kind) return kind == "herb" end
+    Fire("PLAYER_SOFT_INTERACT_CHANGED"); RunAfters()
+    check(not Shown(), "skins: only for a skinner")
+    C_TooltipInfo = nil
+    ns.HasProfession = function() return true end
+    local errorsBefore = #(ns.db.errorLog or {})
+    Fire("PLAYER_SOFT_INTERACT_CHANGED"); RunAfters()
+    check(not Shown() and #(ns.db.errorLog or {}) == errorsBefore, "skins: a client without that tooltip shows none, and no error")
+    C_TooltipInfo, UNITS.softinteract, UnitHasLootInteraction, UnitIsInInteractRange = realTip, nil, nil, nil
+    ns.db.showMinimapPins, ns.db.hidePins, ns.db.yields = realPins, realHide, realYields
+    for index = #ns.skinBodies, 1, -1 do ns.skinBodies[index] = nil end
+    ns.RefreshMinimapPins()
+    UNITS.nameplate1 = nil
     C_NamePlate, ns.HasProfession, UnitIsUnit = realPlates, realHas, realIsUnit
     C_CVar.GetCVar, C_CVar.SetCVar = realGet, nil
 end
@@ -2401,6 +2515,9 @@ do
     source = "GameObject-0-1-2-3-1731-9"
     ns.NoteGather("Tin Vein", "ore"); NOW = NOW + 10; ns.NodeLoot()
     check(ns.db.yields["Tin Vein"] == nil, "worth: nor loot much later")
+    source = "Creature-0-1-2-3-4-5"; Gather("Crag Boar", "skin", { 2835, 1 })
+    check(ns.NodeItem("Crag Boar", "skin") == 2835, "worth: what an animal's skin gives is learned the same way")
+    source = "GameObject-0-1-2-3-1731-9"
     Gather("Battered Chest", "chest", { 2835, 1 })
     check(ns.db.yields["Battered Chest"] == nil, "worth: chests hold something else every time")
 
@@ -2486,9 +2603,9 @@ do
     end
     check(OWN_WINDOW.padFirst() == page.rows[1].buttons[3], "glow look: with Marker chosen the cursor starts there")
     local seen = {}
-    for _, kind in ipairs({ "ore", "herb", "fish", "chest" }) do seen[table.concat({ ns.GlowColor(kind) }, ",")] = true end
+    for _, kind in ipairs({ "ore", "herb", "fish", "chest", "skin" }) do seen[table.concat({ ns.GlowColor(kind) }, ",")] = true end
     local many = 0; for _ in pairs(seen) do many = many + 1 end
-    check(many == 4, "glow look: the color-blind set has a color for each kind")
+    check(many == 5, "glow look: the color-blind set has a color for each kind")
     ns.db.reachGlow = false; ns.HideGlowPage(); ns.ShowGlowPage()
     check(page.off:GetText():find("switched off", 1, true), "glow look: says so when the glow is off")
     ns.db.reachGlow = true

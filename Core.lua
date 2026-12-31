@@ -92,7 +92,7 @@ local defaults = {
     navLocked = false,  -- the route panel cannot be dragged
     showMapNotes = true,      -- the player's map notes on the world map (Notes.lua)
     showMinimapNotes = true,  -- and on the minimap
-    reachGlow = true,    -- nodes, chests and the fishing bobber glow in the world (Glow.lua)
+    reachGlow = true,    -- nodes, chests, and the fishing bobber glow in the world (Glow.lua), a sign for animals to skin (Skins.lua)
     glowShape = "sparkle", glowSize = "medium", glowBright = "normal", glowColors = "gold",   -- how it looks (GlowPage.lua)
     nodeLabel = true,    -- the name and price above the node in reach (Worth.lua)
     reachSound = false,  -- a soft sound when a node comes into reach
@@ -906,7 +906,7 @@ local function PrintHelp()
     ns.Print("/glog detect - record nodes you point at on the minimap, on or off")
     ns.Print("/glog beacon - turn the in-world marker on the next node on or off")
     ns.Print("/glog sound - turn the arrival sound on or off")
-    ns.Print("/glog glow - herbs, ore, chests and the fishing bobber glow, on or off (/glog glow sound: a sound when one is in reach)")
+    ns.Print("/glog glow - herbs, ore, chests and the fishing bobber glow, with a sign for animals you can skin, on or off (/glog glow sound: a sound when one is in reach)")
     ns.Print("/glog add [name] - record an ore node where you stand (/glog add herb, fish, skin, chest or rare [name] for the others)")
     ns.Print("/glog forget - forget the nearest record of the kind you are routing (type it twice)")
     ns.Print("/glog undo - bring back the record you forgot last")
@@ -1041,7 +1041,7 @@ SlashCmdList.GATHERLOG = function(msg)
         else
             ns.db.reachGlow = not ns.db.reachGlow
             ns.ApplyMarkers()
-            ns.Print(ns.db.reachGlow and "Nodes, chests and the fishing bobber glow. (This turns on the game's interact markers; they go back to how they were when you turn it off.)"
+            ns.Print(ns.db.reachGlow and "Nodes, chests and the fishing bobber glow, and a sign lights up by an animal you can skin. (This turns on the game's interact markers; they go back to how they were when you turn it off.)"
                 or "Glow off; your earlier game settings are back.")
         end
     elseif command == "sound" then

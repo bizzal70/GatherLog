@@ -356,7 +356,7 @@ local function CreatePanel(window, topOffset)
     glowLook:SetHeight(20)
     glowLook:SetPoint("TOPLEFT", right + 272, y)
     ns.glowLookButton = glowLook
-    local glowBox = CreateCheckbox(panel, "Nodes and the fishing bobber glow",
+    local glowBox = CreateCheckbox(panel, "Nodes, skins and the bobber glow",
         function() return ns.db.reachGlow end, function(v) ns.db.reachGlow = v; ns.ApplyMarkers() end)
     glowBox:SetWidth(264)
     Place(glowBox, right)

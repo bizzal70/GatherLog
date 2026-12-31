@@ -98,13 +98,54 @@ local function AcquireNotePin(index)
     return pin
 end
 
+-- Animals looted but not skinned yet (Skins.lua): a small picture of a skin,
+-- so they look like nothing else on the map.
+ns.skinBodies = ns.skinBodies or {}
+local bodyPins = {}
+local BODY_SIZE = 14
+
+local function AcquireBodyPin(index)
+    local pin = bodyPins[index]
+    if not pin then
+        pin = CreateFrame("Frame", nil, holder)
+        pin.minimapPin = true      -- its tooltip is not a node's
+        pin.skinBody = true        -- for the tests
+        pin:SetSize(BODY_SIZE, BODY_SIZE)
+        local rim = pin:CreateTexture(nil, "BACKGROUND")
+        rim:SetAllPoints()
+        rim:SetColorTexture(0, 0, 0, 0.95)
+        pin.texture = pin:CreateTexture(nil, "ARTWORK")
+        pin.texture:SetPoint("TOPLEFT", 1, -1)
+        pin.texture:SetPoint("BOTTOMRIGHT", -1, 1)
+        ns.SetKindPicture(pin.texture, "skin")
+        ns.RoundPin(pin, rim, pin.texture)
+        pin:SetScript("OnEnter", function(self)
+            if not self.body or not ns.PadHints.Own(self, "ANCHOR_LEFT") then return end
+            GameTooltip:AddLine(self.body.name)
+            GameTooltip:AddLine("Not skinned yet", 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        pin:SetScript("OnLeave", PinOnLeave)
+        if pin.SetMouseClickEnabled then
+            pin:SetMouseClickEnabled(false)
+        end
+        bodyPins[index] = pin
+    end
+    return pin
+end
+
+-- With the glow on and the minimap's pins showing.
+local function BodiesWanted()
+    return ns.db.reachGlow and ns.db.showMinimapPins and not ns.db.hidePins and #ns.skinBodies > 0 or false
+end
+
 -- Whether the minimap has notes to draw at all.
 local function NotesWanted()
     return ns.db.showMinimapNotes ~= false and not ns.db.hidePins and ns.db.notes ~= nil and #ns.db.notes > 0
 end
 
 local function Update()
-    local used, usedNotes = 0, 0
+    local used, usedNotes, usedBodies = 0, 0, 0
     local mapID, px, py = ns.GetPlayerPosition()
     local showNodes, showNotes = ns.db.showMinimapPins and true or false, NotesWanted()
 
@@ -176,6 +217,21 @@ local function Update()
                 end
             end
 
+            if BodiesWanted() then
+                for _, body in ipairs(ns.SkinBodiesOnMap(mapID)) do
+                    local _, east, south = ns.Distance(mapID, px, py, body.x, body.y)
+                    local x, y, length = ToMinimap(east, south)
+                    if length <= edge then
+                        usedBodies = usedBodies + 1
+                        local pin = AcquireBodyPin(usedBodies)
+                        pin.body = body
+                        pin:ClearAllPoints()
+                        pin:SetPoint("CENTER", Minimap, "CENTER", x, y)
+                        pin:Show()
+                    end
+                end
+            end
+
             -- Drawn last so it sits on top. It may be in another zone.
             if target then
                 local tx, ty = px, py
@@ -196,6 +252,10 @@ local function Update()
     for index = usedNotes + 1, #notePins do
         notePins[index]:Hide()
         notePins[index].notePin = nil
+    end
+    for index = usedBodies + 1, #bodyPins do
+        bodyPins[index]:Hide()
+        bodyPins[index].body = nil
     end
 end
 
@@ -296,9 +356,9 @@ local function Unchanged()
     if not ns.IsUsable(facing) then facing = 0 end
     local _, target = ns.GetGuideTarget()
     local nodes = mapID and ns.db.nodes[mapID]
-    local key = ("%s:%s:%s:%.3f:%s:%s:%s:%s:%s:%s"):format(tostring(mapID), tostring(px), tostring(py), facing,
+    local key = ("%s:%s:%s:%.3f:%s:%s:%s:%s:%s:%s:%s"):format(tostring(mapID), tostring(px), tostring(py), facing,
         tostring(ViewRadius()), tostring(target), nodes and #nodes or 0, tostring(ns.db.showMinimapPins),
-        tostring(NotesWanted()), tostring(ns.notesRevision or 0))
+        tostring(NotesWanted()), tostring(ns.notesRevision or 0), tostring(ns.skinBodiesRevision or 0))
     local now = GetTime()
     if key == lastKey and now - lastDrawn < 2 then return true end
     lastKey, lastDrawn = key, now

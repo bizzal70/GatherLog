@@ -29,7 +29,7 @@ local ROWS = {
 
 local SAMPLES = {
     { kind = "ore", words = "Ore" }, { kind = "herb", words = "Herbs" }, { kind = "fish", words = "Fish" },
-    { kind = "chest", words = "Chests" }, { kind = "ore", words = "In reach", near = true },
+    { kind = "skin", words = "Skins" }, { kind = "chest", words = "Chests" }, { kind = "ore", words = "In reach", near = true },
 }
 
 local page
@@ -127,7 +127,7 @@ local function Create(window, topOffset)
     local step = PREVIEW_W / #SAMPLES
     for index, sample in ipairs(SAMPLES) do
         local x = step * (index - 0.5)
-        local words = UI.Label(preview, "GameFontHighlight", "CENTER")
+        local words = UI.Label(preview, "GameFontHighlightSmall", "CENTER")
         words:SetText(sample.words)
         words:SetPoint("BOTTOM", preview, "BOTTOMLEFT", x, 14)
         local glow = ns.NewGlow()
@@ -142,7 +142,7 @@ local function Create(window, topOffset)
     page.note = UI.Label(page, "GameFontHighlightSmall")
     page.note:SetWidth(WIDE * 3 + GAP * 2)
     page.note:SetWordWrap(true)
-    page.note:SetText("Only nodes close to you glow: the game doesn't show addons the ones farther away.")
+    page.note:SetText("Only what is close to you glows: the game doesn't show addons the rest. An animal you can skin gets a glowing sign beside your character.")
 
     page:SetParent(window)
     page:SetPoint("TOPLEFT", 1, -topOffset)

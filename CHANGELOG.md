@@ -1,5 +1,16 @@
 # GatherLog
 
+## 0.41.0
+
+- **New: a glowing sign for dead animals you can skin.** Walk up to one and "Skin: Crag Boar" lights up beside your character. Nothing to press.
+  - It shows once the animal is looted, and only for characters with Skinning that is high enough. It stays away in a fight.
+  - After you've skinned a kind of animal once, the sign also shows what its skin is worth: "Light Leather  40c each".
+  - It uses the look and the sound you chose for nodes, and there is a preview of it under **Change look**. The color-blind colors have their own color for it.
+  - It's a sign, not a glow on the body: the game doesn't let addons put one on a dead creature.
+- **New: animals you haven't skinned yet are marked on the minimap,** so you can find your way back to them. The mark goes when the animal is skinned, or after five minutes. It doesn't work inside dungeons, where the game gives addons no position.
+- The option is now called **Nodes, skins and the bobber glow**.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.40.0
 
 - **New: choose how nodes glow.** In the options, press **Change look** beside "Nodes and the fishing bobber glow". A preview shows every choice as you make it, and it all works with a controller.

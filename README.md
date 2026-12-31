@@ -34,6 +34,8 @@ To choose for yourself, press **All places**:
 ## In the world
 
 - **Nodes glow** when you're near enough for the game to show them to the addon: ore and herbs you can gather, chests, and the fishing bobber. **Change look** in the options sets the shape (sparkle, beam or marker), size, brightness and colors, with a set for color-blind players and a live preview. Far nodes don't glow: the game only shows addons the ones close to you.
+- **A glowing sign for animals you can skin.** Walk up to a dead animal you can skin and a sign lights up beside your character: "Skin: Crag Boar", and what its skin is worth. The game marks the body itself with its button. It shows once the animal is looted, not in a fight, and only if your Skinning is high enough. (The game doesn't let addons put a glow on a dead creature.)
+- **Unskinned animals on the minimap.** Each one you walked up to and didn't skin keeps a small mark for up to five minutes, so you can find your way back. Not inside dungeons, where the game gives addons no position.
 - **The one in reach shows its name and price** right above it, with nothing to press: "Copper Vein", and under it "Copper Ore  96c each". What a node gives is learned the first time you gather one. The price is the auction house's from [AuctionMate](https://www.curseforge.com/wow/addons/auctionmate), [JunkMate](https://www.curseforge.com/wow/addons/junkmate) or Auctionator when one of them has a recent one, else what a vendor pays. If your skill is too low, it says that instead.
 
 Both can be switched off in the options.

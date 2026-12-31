@@ -24,7 +24,7 @@ local ABOVE = 20            -- over the game's own icon on the plate
 local gathered   -- { name =, time = }: a node just gathered, its loot not seen yet
 
 function ns.NoteGather(name, kind)
-    gathered = (kind == "ore" or kind == "herb") and { name = name, time = GetTime() } or nil
+    gathered = (kind == "ore" or kind == "herb" or kind == "skin") and { name = name, kind = kind, time = GetTime() } or nil
 end
 
 local function Loot()
@@ -36,9 +36,11 @@ local function Loot()
     if not ns.IsUsable(count) or count == 0 then return end
     local found = {}
     for slot = 1, count do
-        -- Only what came out of a node, not a creature looted right after.
+        -- Only what came out of a node, not a creature looted right after
+        -- (for a skin, only what came off a creature).
         local source = GetLootSourceInfo and GetLootSourceInfo(slot)
-        local ours = not (ns.IsUsable(source) and type(source) == "string") or source:find("^GameObject") ~= nil
+        local ours = not (ns.IsUsable(source) and type(source) == "string") or source:find(node.kind == "skin" and "^Creature" or "^GameObject") ~= nil
+        if ours and node.kind == "skin" and ns.IsUsable(source) and ns.SkinBodyDone then ns.SkinBodyDone(source) end
         local link = ours and GetLootSlotLink(slot)
         local id = ns.IsUsable(link) and type(link) == "string" and tonumber(link:match("item:(%d+)"))
         if id then
