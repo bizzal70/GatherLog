@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.41.1
+
+- **Fixed: the controller's yellow arrow could float outside the window** when a list was scrolled with the mouse wheel or the scroll bar. The cursor now moves along to the nearest line you can see.
+
 ## 0.41.0
 
 - **New: a glowing sign for dead animals you can skin.** Walk up to one and "Skin: Crag Boar" lights up beside your character. Nothing to press.
