@@ -3,7 +3,7 @@
 ## Notes: Records the ore, herbs, fishing pools, skinning spots, treasure chests and rare creatures your characters find, ranks the best places to gather each, and routes you there. Type /glog.
 ## Author: bizzal70
 ## Category: Bizzal's Forever Toolkit
-## Version: 0.41.1
+## Version: 0.41.2
 ## X-Curse-Project-ID: 1790426
 ## SavedVariables: GatherLogDB
 ## IconTexture: Interface\Icons\Trade_Mining

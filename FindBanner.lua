@@ -62,6 +62,34 @@ local function CreateBanner()
     end)
 end
 
+-- A frame's edges on the screen: left, right, bottom, top.
+local function Edges(frame)
+    local ok, left, right, bottom, top = pcall(function()
+        local scale = frame:GetEffectiveScale()
+        return frame:GetLeft() * scale, frame:GetRight() * scale, frame:GetBottom() * scale, frame:GetTop() * scale
+    end)
+    if ok then return left, right, bottom, top end
+end
+
+-- In its own place, or right under AltGlance's craft plan card while that
+-- card would cover it (above the card when there's no room under it). The
+-- place the player chose stays saved.
+local function Place()
+    ns.RestorePosition(banner, "findBannerPosition", "TOP", 0, -220)
+    local card = _G.AltGlancePlanCard
+    if type(card) ~= "table" or not card.IsVisible or not card:IsVisible() then return end
+    local left, right, bottom, top = Edges(banner)
+    local cardLeft, cardRight, cardBottom, cardTop = Edges(card)
+    if not left or not cardLeft then return end
+    if left >= cardRight or right <= cardLeft or bottom >= cardTop or top <= cardBottom then return end
+    banner:ClearAllPoints()
+    if cardBottom - (top - bottom) - 12 > 0 then
+        banner:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -6)
+    else
+        banner:SetPoint("BOTTOMLEFT", card, "TOPLEFT", 0, 6)
+    end
+end
+
 -- Shows one find; a newer one takes its place.
 function ns.ShowFind(msg)
     if not banner then CreateBanner() end
@@ -73,6 +101,8 @@ function ns.ShowFind(msg)
     banner:SetWidth(math.max(360, math.min(600, math.ceil(width) + 22)))
     banner.age = 0
     banner:SetAlpha(1)
+    -- Not while the mouse is on it: it may be being dragged.
+    if not banner.hovered then Place() end
     banner:Show()
 end
 

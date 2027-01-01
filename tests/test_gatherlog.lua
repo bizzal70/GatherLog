@@ -1058,6 +1058,35 @@ do
         and GatherLogFindBanner.text:GetText():find("Silverleaf", 1, true), "a find shows in the banner, not in chat")
     GatherLogFindBanner.__scripts.OnUpdate(GatherLogFindBanner, 6)
     check(not GatherLogFindBanner:IsShown(), "and fades after a few seconds")
+    -- AltGlance's craft plan card in the same place.
+    local function At(frame, left, bottom, width, height)
+        frame.GetLeft = function() return left end
+        frame.GetRight = function() return left + width end
+        frame.GetBottom = function() return bottom end
+        frame.GetTop = function() return bottom + height end
+    end
+    local banner, card = GatherLogFindBanner, CreateFrame("Frame")
+    ns.db.findBannerPosition = { "LEFT", "LEFT", 18, 69 }
+    AltGlancePlanCard = card
+    At(banner, 18, 500, 360, 26)
+    At(card, 24, 480, 340, 100)
+    card:Show()
+    ns.ShowFind("Spotted Copper Vein.")
+    check(banner.__point[1] == "TOPLEFT" and banner.__point[2] == card and banner.__point[3] == "BOTTOMLEFT", "under the craft plan card when that would cover it")
+    check(ns.db.findBannerPosition[1] == "LEFT" and ns.db.findBannerPosition[4] == 69, "the player's own place stays saved")
+    At(card, 24, 10, 340, 600)
+    ns.ShowFind("Spotted Copper Vein.")
+    check(banner.__point[1] == "BOTTOMLEFT" and banner.__point[2] == card, "above it when there's no room under it")
+    At(card, 24, 100, 340, 100)
+    ns.ShowFind("Spotted Copper Vein.")
+    check(banner.__point[1] == "LEFT" and banner.__point[5] == 69, "a card elsewhere on the screen moves nothing")
+    At(card, 24, 480, 340, 100)
+    card:Hide()
+    ns.ShowFind("Spotted Copper Vein.")
+    check(banner.__point[1] == "LEFT" and banner.__point[5] == 69, "back in its own place once the card is closed")
+    AltGlancePlanCard, ns.db.findBannerPosition = nil, nil
+    ns.ShowFind("Spotted Copper Vein.")
+    check(banner.__point[1] == "TOP", "without AltGlance nothing changes")
     SlashCmdList.GATHERLOG("banner")
     check(not ns.db.findBanner, "/glog banner puts finds back in chat")
     ns.db.nodes[61] = nil

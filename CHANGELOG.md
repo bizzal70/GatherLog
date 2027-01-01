@@ -1,5 +1,9 @@
 # GatherLog
 
+## 0.41.2
+
+- **Fixed: AltGlance's craft plan card could cover the message about a find.** While the card is up and in the way, the message shows right under it. Otherwise it stays where you put it.
+
 ## 0.41.1
 
 - **Fixed: the controller's yellow arrow could float outside the window** when a list was scrolled with the mouse wheel or the scroll bar. The cursor now moves along to the nearest line you can see.
